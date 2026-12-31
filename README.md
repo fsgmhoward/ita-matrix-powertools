@@ -1,96 +1,10 @@
-# ita-matrix-powertools
+# ITA Matrix Powertools
 
-Script for greasemonkey + ITA Matrix
+[简体中文](README.zh-CN.md)
 
-[Main discussion thread at FlyerTalk Forums](http://www.flyertalk.com/forum/travel-tools/1623427-ita-purchase-fares-orbitz-delta-userscript.html)
+1. Install a userscript manager such as Tampermonkey or Violentmonkey in your browser.
+2. Open [ita-matrix-powertools.user.js](https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/ita-matrix-powertools.user.js) and confirm installation. If you see the source code, copy it into a new script in your userscript manager and save it.
+3. Disable automatic updates for this script to keep using this fork. To update, repeat step 2.
+4. Open [ITA Matrix](https://matrix.itasoftware.com/), search for flights, and select an itinerary. Choose a booking site in the **Powertools** panel. Check the flights, dates, passengers, cabin, and total price before booking.
 
-## Notice
-
-```diff
-- Double check your chosen flights before purchasing
-- Some providers have limited support
-- Current translations for the powertools interface: English, Deutsch
-```
-
-### Booking links
-
-See the [provider audit and limitations](BOOKING-LINKS.md). Trip.com, Booking.com Flights and Google Flights start searches using the selected route and dates. Open **Passengers** to check ages and infant seating. When Matrix supplies only a total, the script initially counts everyone as an adult and prompts you to check.
-
-### Posts you should read
-
-1. [General statement regarding this script](http://www.flyertalk.com/forum/travel-tools/1623427-ita-purchase-fares-orbitz-delta-united-userscript-4.html#post24394534)
-2. [How to fix class names yourself](http://www.flyertalk.com/forum/24807572-post119.html): class names should now be updated in [itaSettings.js](./src/itaSettings.js)
-3. [Problems and limitations regarding pricing itineraries](http://www.flyertalk.com/forum/travel-tools/1623427-ita-purchase-fares-orbitz-delta-united-userscript-9.html#post24906119)
-
-## Installation
-
-**Method 1: Browser Extension**
-
-- Chrome: [Chrome Web Store](https://chrome.google.com/webstore/detail/ita-matrix-powertools/menecfddnlmanmpadcalononkolnplpp)
-- Firefox (and Firefox for Android): [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ita-matrix-powertools/)
-- Microsoft Edge: [Microsoft Edge Addons](https://microsoftedge.microsoft.com/addons/detail/emlhgimmofcjkaepkcdnmdnhfdgpjpen)
-- Opera: [Opera Addons](https://addons.opera.com/en/extensions/details/ita-matrix-powertools/)
-
-**Method 2: As a UserScript**
-
-_Step 1: Install a script manager_
-
-- Chrome: [Tampermonkey](https://chrome.google.com/webstore/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Violentmonkey](https://chrome.google.com/webstore/detail/violent-monkey/jinjaccalgkegednnccohejagnlnfdag)
-- Firefox: [Greasemonkey](https://addons.mozilla.org/firefox/addon/greasemonkey/), [Tampermonkey](https://addons.mozilla.org/firefox/addon/tampermonkey/), or [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/)
-- Safari: [Tampermonkey](https://tampermonkey.net/?browser=safari)
-- Microsoft Edge: [Tampermonkey](https://www.microsoft.com/store/p/tampermonkey/9nblggh5162s)
-
-_Step 2: Install the script_
-
-See the FAQ of your script manager how to install the script.
-
-- Through [GreasyFork](https://greasyfork.org/en/scripts/395661-ita-matrix-powertools)
-- Through [OpenUserJS](https://openuserjs.org/scripts/adamhwang/ITA_Matrix_Powertools)
-- Through [GitHub](https://github.com/adamhwang/ita-matrix-powertools/raw/master/ita-matrix-powertools.user.js): you should be asked whether you want to install it - make sure your script manager is running.
-
-**Method 3: iOS Safari Shortcut**
-
-Get the ["Add ITA Matrix Powertools" Shortcut](https://routinehub.co/shortcut/13483/)
-
-Instructions must be run each time
-
-- Open ITA Matrix in Safari on your iPhone or iPad
-- Tap on the **Share button** in the bottom navigation
-- Scroll down through all the actions
-- Select **Add ITA Matrix Powertools**
-
-**Method 4: Console/Debug mode**
-
-You need to access the command line of your browser to execute the script. You can use either the regular version or the minified version. Just copy and paste the entire text.
-
-### Tips
-
-- Using debug console, you may use the shortened minified version. (Note: there is no need to re-execute the script on pagechange unless you reloaded the page)
-- Installing via a userscript manager simplifies saving your settings between sessions
-- You can also create a [Bookmarklet](https://support.mozilla.org/en-US/kb/bookmarklets-perform-common-web-page-tasks) by creating a Bookmark or Favorite in your browser with the following code as the URL:
-
-`javascript:var%20scr=document.createElement('script');scr.src='https://cdn.jsdelivr.net/gh/adamhwang/ita-matrix-powertools/script_minified.js';document.body.appendChild(scr);`
-
-![ITA Buy Bookmarklet example GIF](http://i.imgur.com/q5ttPrY.gif)
-
-### Files
-
-- `ita-matrix-powertools.user.js` -- Main userscript, install using a browser userscript manager (such as Greasemonkey or Tampermonkey) or utilize directly in your browser's debug console.
-- `script_minified.js` -- Compact, paste-able version of the script for pasting in the debug console.
-
-### Contribution Guide
-
-1. Fork it!
-1. Use Node.js 22, npm 10, Bash and protoc 3.12 or newer. Run `npm ci` to install dependencies and generate the Priceline types.
-1. Run `npm run type-check` and `npm test`. The tests rebuild both scripts and use jsdom without contacting providers.
-1. Run `npm run package:webext` after building to prepare the unpacked extension in `webext/`.
-1. Update javascript files `./src` _(the main userscript is now auto-generated)_
-1. Add change log
-1. Bump version number with `npm version [major|minor|patch]` (this automatically runs a build as well)
-1. Commit and create PR
-
-Thanks to all that have [contributed](./AUTHORS) so far!
-
-### Latest major changes
-
-[Refer to the Changelog](./changelog.md)
+[FlyerTalk discussion](https://www.flyertalk.com/forum/travel-tools/1623427-ita-purchase-fares-orbitz-delta-userscript.html)
