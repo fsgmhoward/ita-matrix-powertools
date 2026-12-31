@@ -9,7 +9,7 @@ module.exports = {
   entry: "./src/index.ts",
   output: {
     filename: "ita-matrix-powertools.user.js",
-    path: __dirname
+    path: __dirname,
   },
   optimization: {
     minimize: false,
@@ -17,34 +17,34 @@ module.exports = {
     chunkIds: "named",
     mangleExports: false,
     usedExports: true,
-    sideEffects: true
+    sideEffects: true,
   },
   module: {
     rules: [
       {
         test: /\.tsx?$/,
         use: [
-          { loader: "ts-loader", options: { onlyCompileBundledFiles: true } }
+          { loader: "ts-loader", options: { onlyCompileBundledFiles: true } },
         ],
-        exclude: /node_modules/
-      }
-    ]
+        exclude: /node_modules/,
+      },
+    ],
   },
   plugins: [
     new webpack.BannerPlugin({
       banner: replace(
-        fs.readFileSync(path.resolve(__dirname, "header.js"), "utf8")
+        fs.readFileSync(path.resolve(__dirname, "header.js"), "utf8"),
       ),
-      raw: true
+      raw: true,
     }),
     new webpack.DefinePlugin(
       Object.keys(tokens).reduce((res, token) => {
         res[token] = JSON.stringify(tokens[token]);
         return res;
-      }, {})
-    )
+      }, {}),
+    ),
   ],
   resolve: {
-    extensions: [".tsx", ".ts", ".js", ".json"]
-  }
+    extensions: [".tsx", ".ts", ".js", ".json"],
+  },
 };

@@ -8,12 +8,12 @@ const dir = path.resolve(__dirname, "../webext");
 
 // Copy content scripts and icons
 const webextFiles = [
-  ...manifest["content_scripts"].map(scripts => scripts.js).flat(),
-  ...manifest["web_accessible_resources"].map(war => war.resources).flat(),
-  ...Object.keys(manifest.icons).map(key => manifest.icons[key])
+  ...manifest["content_scripts"].map((scripts) => scripts.js).flat(),
+  ...manifest["web_accessible_resources"].map((war) => war.resources).flat(),
+  ...Object.keys(manifest.icons).map((key) => manifest.icons[key]),
 ];
 
-webextFiles.forEach(file => {
+webextFiles.forEach((file) => {
   const destPath = path.resolve(dir, path.dirname(file));
   if (!fs.existsSync(destPath)) {
     fs.mkdirSync(destPath, { recursive: true });
@@ -21,12 +21,12 @@ webextFiles.forEach(file => {
   fs.copyFile(
     path.resolve(__dirname, `../${file}`),
     path.resolve(dir, file),
-    err => {
+    (err) => {
       if (err) {
         console.error(err);
         throw err;
       }
-    }
+    },
   );
 });
 
@@ -35,5 +35,5 @@ webextFiles.forEach(file => {
 fs.writeFileSync(
   path.resolve(dir, "manifest.json"),
   replace(JSON.stringify(manifest, null, 2)),
-  "utf8"
+  "utf8",
 );
