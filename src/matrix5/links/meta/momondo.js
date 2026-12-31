@@ -1,7 +1,8 @@
+import { kayakPath } from "../../search";
 import { getCabin } from "../../settings/appSettings";
 import { register, validatePax } from "..";
 import { currentItin, getCurrentSegs } from "../../../matrix5/parse/itin";
-import { printNotification, to2digits } from "../../utils";
+import { printNotification } from "../../utils";
 
 const editions = [
   { name: "Momondo.ar", host: "www.momondo.com.ar" },
@@ -45,11 +46,7 @@ const editions = [
   { name: "Momondo.za", host: "www.momondo.co.za" },
 ];
 
-var cabins = ["economy", "premium", "business", "first"];
-
 function print(method) {
-  //example https://www.Momondo.ru/flightsearch/?...false&NA=false
-  //pax # &AD=2&CA=0,8 – not working with children (total amount of adults + kids goes to adult)
   // method: 0 = based on leg; 1 = based on segment
   const segs = !method ? currentItin.itin : getCurrentSegs();
   if (method && currentItin.itin.length === segs.length) return;
@@ -62,47 +59,13 @@ function print(method) {
     childMinAge: 2,
   });
   if (!pax) {
-    printNotification("Error: Failed to validate Passengers in printOvago");
+    printNotification("Error: Failed to validate Passengers in momondo");
     return;
   }
 
-  const cabin =
-    cabins[getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)))];
-
-  var createUrl = function (host) {
-    let url =
-      `https://${host}/flight-search/` +
-      segs
-        .map(
-          (seg) =>
-            `${seg.orig}-${seg.dest}/${seg.dep.year}-${to2digits(
-              seg.dep.month,
-            )}-${to2digits(seg.dep.day)}`,
-        )
-        .join("/");
-
-    if (pax.adults > 1 || pax.children.length || pax.infSeat || pax.infLap) {
-      url += `/${currentItin.numPax}adults`;
-    }
-
-    if (pax.children.length || pax.infSeat || pax.infLap) {
-      url += "/children";
-      for (let i = 0; i < pax.infSeat; i++) {
-        url += "-1S";
-      }
-      for (let i = 0; i < pax.infLap; i++) {
-        url += "-1L";
-      }
-      for (let i = 0; i < pax.children.length; i++) {
-        url += "-11";
-      }
-    }
-
-    url += "/" + cabin;
-
-    return url;
-  };
-
+  const cabin = getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)));
+  const createUrl = (host) =>
+    `https://${host}/flight-search/${kayakPath(segs, pax, cabin)}`;
   var url = createUrl("www.momondo.com");
   var extra =
     ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';

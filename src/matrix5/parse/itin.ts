@@ -1,3 +1,4 @@
+import { tripType } from "../search";
 import classSettings from "../settings/itaSettings";
 
 const doNothing = new Promise<void>(() => {});
@@ -11,6 +12,7 @@ let currentItin: {
   surcharges?: number;
   dist?: number;
   numPax?: number;
+  passengers?: ReturnType<typeof matrixPassengers>;
   carriers?: string[];
   farebases?: string[];
   itin?: {
@@ -107,8 +109,8 @@ async function readItinerary5(): Promise<typeof currentItin> {
             duration: seg.duration,
             cabin: getCabin(seg.bookingInfos[0].cabin),
             bookingclass: seg.bookingInfos[0].bookingCode,
-            farebase: fare.code,
-            farecarrier: fare.carrier,
+            farebase: fare?.code ?? "",
+            farecarrier: fare?.carrier ?? seg.carrier.code,
           };
         }),
       );
@@ -120,8 +122,9 @@ async function readItinerary5(): Promise<typeof currentItin> {
         seg: segments,
       };
     }),
-    price: +bookingDetails.displayTotal.substring(3),
+    price: +bookingDetails.displayTotal.substring(3).replace(/,/g, ""),
     numPax: bookingDetails.passengerCount,
+    passengers: matrixPassengers(bookingDetails),
     carriers: [
       ...new Set<string>(
         bookingDetails.itinerary.slices.flatMap((itin) =>
@@ -133,7 +136,7 @@ async function readItinerary5(): Promise<typeof currentItin> {
     farebases: [
       ...new Set<string>(
         bookingDetails.tickets.flatMap((t) =>
-          t.pricings.flatMap((p) => p.fares.code),
+          t.pricings.flatMap((p) => p.fares.map((fare) => fare.code)),
         ),
       ),
     ],
@@ -184,6 +187,40 @@ function isoToDateObj(isoDate: string) {
   };
 }
 
+// The top-level pricing groups describe each passenger once, across all tickets.
+export function matrixPassengers({ pricings, passengerCount }) {
+  const groups = (pricings || []).map((p) => p.ext?.pax || {});
+  const count = (key: string): number =>
+    groups.reduce((n, group) => n + Number(group[key] || 0), 0);
+  const adults = count("adults") + count("seniors");
+  const children = count("children");
+  const youths = count("youths");
+  const lap = count("infantsInLap") + count("infantsLap");
+  const seat = count("infantsInSeat") + count("infantsSeat");
+  if (
+    !Number.isInteger(passengerCount) ||
+    passengerCount < 1 ||
+    passengerCount > 9
+  )
+    return;
+  if (!adults || adults + children + youths + lap + seat !== passengerCount) {
+    return {
+      adults: passengerCount,
+      ages: [],
+      lap: 0,
+      seat: 0,
+      estimated: true,
+    };
+  }
+  return {
+    adults,
+    ages: [...Array(children).fill(11), ...Array(youths).fill(17)],
+    lap,
+    seat,
+    estimated: false,
+  };
+}
+
 function getCabin(cabin: string) {
   switch (cabin) {
     case "PREMIUM-COACH":
@@ -208,13 +245,9 @@ export function getCurrentSegs() {
 }
 
 export function getTripType(ow, rt, mc) {
-  return currentItin.itin.length > 1
-    ? currentItin.itin.length === 2 &&
-      currentItin.itin[0].orig === currentItin.itin[1].dest &&
-      currentItin.itin[0].dest === currentItin.itin[1].orig
-      ? rt
-      : mc
-    : ow;
+  return { oneway: ow, roundtrip: rt, multicity: mc }[
+    tripType(currentItin.itin)
+  ];
 }
 
 export function isOneway() {

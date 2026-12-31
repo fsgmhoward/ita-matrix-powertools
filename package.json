@@ -4,7 +4,6 @@
   "description": "Adds new features and builds fare purchase links for ITA Matrix",
   "main": "ita-matrix-powertools.user.js",
   "scripts": {
-    "install": "napa",
     "authors": "bash scripts/authors.sh",
     "type-check": "tsc --noEmit",
     "build:proto": "bash scripts/generate-protos.sh",
@@ -15,7 +14,8 @@
     "release:chrome": "shipit chrome ./webext",
     "release:firefox": "shipit firefox ./webext",
     "release:opera": "shipit opera ./webext",
-    "prepare": "husky install && npm run build:proto"
+    "prepare": "husky install && npm run build:proto",
+    "test": "npm run build && node test/links.test.cjs"
   },
   "dependencies": {
     "base64-js": "^1.5.1",
@@ -28,11 +28,14 @@
   "devDependencies": {
     "@protobuf-ts/plugin": "^2.9.1",
     "@types/greasemonkey": "^4.0.4",
+    "@types/node": "^18.19.39",
+    "@types/react": "^18.3.12",
     "@types/webpack-env": "^1.18.1",
     "@wext/shipit": "github:adamhwang/wext-shipit",
     "dom-chef": "^4.2.2",
     "exports-loader": "^4.0.0",
     "husky": "^8.0.3",
+    "jsdom": "^24.1.3",
     "lint-staged": "^14.0.1",
     "path": "^0.12.7",
     "prettier": "^3.0.3",

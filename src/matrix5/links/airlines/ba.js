@@ -232,7 +232,7 @@ function printBA() {
     return;
   }
 
-  var createUrl = function (edition, language) {
+  var createUrl = function (edition, language = "en") {
     // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
     var cabins = ["M", "W", "C", "F"];
     var pax = validatePax({
@@ -286,7 +286,7 @@ function printBA() {
           ("0" + currentItin.itin[i].seg[j].dep.day).slice(-2) +
           ("0" + currentItin.itin[i].seg[j].dep.month).slice(-2) +
           currentItin.itin[i].seg[j].dep.year +
-          ("0" + currentItin.itin[i].seg[j].dep.time.replace(":", "")).slice(
+          ("0" + currentItin.itin[i].seg[j].dep.time24.replace(":", "")).slice(
             -4,
           );
         url +=
@@ -307,7 +307,7 @@ function printBA() {
       }
     }
     url +=
-      "&p=EUR6666.66&e=SL&c=" +
+      `&p=${currentItin.cur}${currentItin.price.toFixed(2)}&e=SL&c=` +
       cabins[mptSettings.cabin === "Auto" ? mincabin : getForcedCabin()] +
       "&source=FareQuoteEmail&isEmailHBOFareQuote=false";
     return url;

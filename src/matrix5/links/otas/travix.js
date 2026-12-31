@@ -261,7 +261,9 @@ export function buildQueryString(cur, pos = "", lang = null, cabins = null) {
 
   let url = `PointOfSaleCountry=${pos}&UserCurrency=${cur}&DisplayedPrice=${
     currentItin.price
-  }&DisplayedPriceCurrency=${cur}&UserLanguage=${lang}&TripType=${getTripType(
+  }&DisplayedPriceCurrency=${
+    currentItin.cur || cur
+  }&UserLanguage=${lang}&TripType=${getTripType(
     "OneWay",
     "RoundTrip",
     "MultiCity",
@@ -287,7 +289,7 @@ export function buildQueryString(cur, pos = "", lang = null, cabins = null) {
       url += `&DepartureDate${j}=${seg.dep.year}-${to2digits(
         seg.dep.month,
       )}-${to2digits(seg.dep.day)}`;
-      url += `&FareBasis${j}=` + seg.farebase;
+      url += `&FareBasis${j}=` + encodeURIComponent(seg.farebase);
     });
 
     url += `&Slice${i + 1}=` + slices.join(",");
@@ -301,7 +303,7 @@ function print(displayName, editions, startValue) {
     `https://${host}/checkout/googleflights?${buildQueryString(cur, pos)}`;
 
   var startEdition = editions.find((e) => e.value === startValue);
-  var url = createUrl(startEdition.value, startEdition.pos, startEdition.cur);
+  var url = createUrl(startEdition.value, startEdition.cur, startEdition.pos);
   var extra =
     ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
   extra += editions

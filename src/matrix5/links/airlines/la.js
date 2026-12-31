@@ -1,7 +1,12 @@
 import mptUserSettings, { registerSetting } from "../../settings/userSettings";
-import { printNotification, to2digits } from "../../utils";
+import { getCabin } from "../../settings/appSettings";
+import { isoDate } from "../../search";
 import { validatePax, register, anyCarriers } from "..";
-import { currentItin } from "../../../matrix5/parse/itin";
+import {
+  currentItin,
+  isMulticity,
+  getCurrentSegs,
+} from "../../../matrix5/parse/itin";
 
 const laEditions = [
   { value: "es/ar", name: "Argentina / Spanish" },
@@ -31,54 +36,37 @@ function printLA() {
     return;
   }
 
-  // NOTE: currency will be determined by the locale; the deeplink does not support manually specifying the currency
-  var createUrl = function (edition) {
-    var pax = validatePax({
-      maxPaxcount: 9,
-      countInf: false,
-      childAsAdult: 12,
-      sepInfSeat: false,
-      childMinAge: 2,
-    });
-    if (!pax) {
-      printNotification("Error: Failed to validate Passengers in printLA");
-      return;
-    }
-
-    const parameters = {
-      passengers: {
-        numberAdults: pax.adults.toString(),
-        numberInfants: pax.infLap.toString(),
-        numberChildren: pax.children.length.toString(),
-      },
-      trip: {
-        flights: currentItin.itin.map((itin) => {
-          return {
-            amount: currentItin.price,
-            currency: currentItin.cur || "USD",
-            segments: itin.seg.map((seg) => {
-              return {
-                departure_airport: seg.orig,
-                flight_number: seg.fnr,
-                departure_date: formatDate(seg.dep),
-                arrival_airport: seg.dest,
-                farebasis: seg.farebase,
-                marketing_airline: seg.carrier,
-                class: seg.bookingclass,
-                arrival_date: formatDate(seg.arr),
-              };
-            }),
-          };
-        }),
-      },
-    };
-
-    // The booking.lan.com url as of 2/27/2020 needs to be http instead of https. Fortunately, it does redirect you
-    // to https://ssl.lan.com afterwards, but the booking link seems to be more successful than starting with ssl
-    return (
-      `http://booking.lan.com/cgi-bin/compra/paso4.cgi?forced_home=${edition}&sessionParameters=` +
-      encodeURIComponent(JSON.stringify(parameters))
-    );
+  if (isMulticity()) return;
+  const pax = validatePax({
+    maxPaxcount: 9,
+    countInf: true,
+    childAsAdult: 12,
+    sepInfSeat: true,
+    childMinAge: 2,
+  });
+  if (!pax || pax.infSeat) return;
+  const [out, back] = currentItin.itin;
+  const cabin = getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)));
+  const params = new URLSearchParams({
+    origin: out.orig,
+    destination: out.dest,
+    outbound: isoDate(out.dep) + "T15:00:00.000Z",
+    inbound: back ? isoDate(back.dep) + "T15:00:00.000Z" : "null",
+    adt: String(pax.adults),
+    chd: String(pax.children.length),
+    inf: String(pax.infLap),
+    trip: back ? "RT" : "OW",
+    cabin: ["Economy", "PremiumEconomy", "PremiumBusiness", "PremiumBusiness"][
+      cabin
+    ],
+    redemption: "false",
+    sort: "RECOMMENDED",
+  });
+  const createUrl = (edition) => {
+    const [lang, country] = edition.split("/");
+    const path =
+      { pt: "oferta-voos", es: "oferta-vuelos" }[lang] || "flight-offers";
+    return `https://www.latamairlines.com/${country}/${lang}/${path}/?${params}`;
   };
   var url = createUrl(mptUserSettings.laEdition);
   if (!url) {
@@ -101,12 +89,9 @@ function printLA() {
   return {
     url,
     title: "LATAM",
+    desc: "Search route and dates",
     extra,
   };
-}
-
-function formatDate(date) {
-  return `${date.year}-${to2digits(date.month)}-${to2digits(date.day)}`;
 }
 
 register("airlines", printLA);

@@ -6,6 +6,29 @@ import { zonedTimeToUtc } from "date-fns-tz";
 import apTimeZones from "../../json/timezones.json";
 
 const aaSabreEditions = [
+  { value: "AU", name: "Australia" },
+  { value: "BE", name: "Belgium" },
+  { value: "CN", name: "China" },
+  { value: "DK", name: "Denmark" },
+  { value: "FI", name: "Finland" },
+  { value: "FR", name: "France" },
+  { value: "DE", name: "Germany" },
+  { value: "GR", name: "Greece" },
+  { value: "HK", name: "Hong Kong" },
+  { value: "IN", name: "India" },
+  { value: "IE", name: "Ireland" },
+  { value: "IL", name: "Israel" },
+  { value: "IT", name: "Italy" },
+  { value: "JP", name: "Japan" },
+  { value: "KR", name: "Korea" },
+  { value: "NL", name: "Netherlands" },
+  { value: "NZ", name: "New Zealand" },
+  { value: "NO", name: "Norway" },
+  { value: "PT", name: "Portugal" },
+  { value: "RU", name: "Russia" },
+  { value: "ES", name: "Spain" },
+  { value: "SE", name: "Sweden" },
+  { value: "CH", name: "Switzerland" },
   { value: "BS", name: "Bahamas (USD)" },
   { value: "VG", name: "British Virgin Islands (USD)" },
   { value: "CA", name: "Canada (CAD)" },
@@ -193,15 +216,9 @@ function printAaSabre() {
   return {
     url,
     title: "American",
-    desc: "America & UK",
     extra,
   };
 }
 
 register("airlines", printAaSabre);
-registerSetting(
-  "American (America & UK)",
-  "aaSabreEdition",
-  aaSabreEditions,
-  "US",
-);
+registerSetting("American", "aaSabreEdition", aaSabreEditions, "US");

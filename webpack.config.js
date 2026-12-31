@@ -5,6 +5,7 @@ const path = require("path");
 const { replace, tokens } = require("./scripts/replaceTokens");
 
 module.exports = {
+  mode: "production",
   entry: "./src/index.ts",
   output: {
     filename: "ita-matrix-powertools.user.js",

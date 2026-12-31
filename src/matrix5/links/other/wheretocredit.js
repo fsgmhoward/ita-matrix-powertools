@@ -4,7 +4,7 @@ import { register } from "..";
 function printWheretocredit() {
   return {
     url:
-      "https://www.wheretocredit.com/calculator#" +
+      "https://wheretocredit.com/en/calculator#" +
       getCurrentSegs()
         .map((seg) =>
           [seg.orig, seg.dest, seg.carrier, seg.bookingclass].join("-"),

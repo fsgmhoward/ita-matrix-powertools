@@ -6,7 +6,7 @@ import { currentItin, getTripType } from "../../../matrix5/parse/itin";
 function print() {
   // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
   var cabins = ["Economy", "PremiumEconomy", "Business", "First"];
-  var coaUrl = "http://www.onetravel.com/default.aspx?tabid=3582&ulang=en";
+  var coaUrl = "https://www.onetravel.com/default.aspx?tabid=3582&ulang=en";
   var pax = validatePax({
     maxPaxcount: 9,
     countInf: true,

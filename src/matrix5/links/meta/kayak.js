@@ -1,12 +1,13 @@
+import { kayakPath } from "../../search";
 import { getCabin } from "../../settings/appSettings";
 import { register, validatePax } from "..";
 import { currentItin, getCurrentSegs } from "../../../matrix5/parse/itin";
-import { printNotification, to2digits } from "../../utils";
+import { printNotification } from "../../utils";
 
 const editions = [
   { name: "Kayak.ae", host: "www.kayak.ae" },
   { name: "Kayak.ar", host: "www.kayak.com.ar" },
-  { name: "Kayak.at", host: "www.kayak.cat" },
+  { name: "Kayak.at", host: "www.kayak.at" },
   { name: "Kayak.au", host: "www.kayak.com.au" },
   { name: "Kayak.br", host: "www.kayak.com.br" },
   { name: "Kayak.ca", host: "www.ca.kayak.com" },
@@ -48,10 +49,7 @@ const editions = [
   { name: "Kayak.za", host: "www.za.kayak.com" },
 ];
 
-const cabins = ["economy", "premium", "business", "first"];
-
 function print(method) {
-  //example https://www.Kayak.ru/flights/MOW-CPH...OW/2016-05-20/
   // method: 0 = based on leg; 1 = based on segment
   const segs = !method ? currentItin.itin : getCurrentSegs();
   if (method && currentItin.itin.length === segs.length) return;
@@ -64,48 +62,14 @@ function print(method) {
     childMinAge: 2,
   });
   if (!pax) {
-    printNotification("Error: Failed to validate Passengers in printOvago");
+    printNotification("Error: Failed to validate Passengers in kayak");
     return;
   }
 
-  const cabin =
-    cabins[getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)))];
-
-  const createUrl = function (host) {
-    let url =
-      `https://${host}/flights/` +
-      segs
-        .map(
-          (seg) =>
-            `${seg.orig}-${seg.dest}/${seg.dep.year}-${to2digits(
-              seg.dep.month,
-            )}-${to2digits(seg.dep.day)}`,
-        )
-        .join("/");
-
-    if (pax.adults > 1 || pax.children.length || pax.infSeat || pax.infLap) {
-      url += `/${currentItin.numPax}adults`;
-    }
-
-    if (pax.children.length || pax.infSeat || pax.infLap) {
-      url += "/children";
-      for (let i = 0; i < pax.infSeat; i++) {
-        url += "-1S";
-      }
-      for (let i = 0; i < pax.infLap; i++) {
-        url += "-1L";
-      }
-      for (let i = 0; i < pax.children.length; i++) {
-        url += "-11";
-      }
-    }
-
-    url += "/" + cabin;
-
-    return url;
-  };
-
-  var url = createUrl("kayak.com");
+  const cabin = getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)));
+  const createUrl = (host) =>
+    `https://${host}/flights/${kayakPath(segs, pax, cabin)}`;
+  var url = createUrl("www.kayak.com");
   if (!url) {
     return;
   }

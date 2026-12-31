@@ -7,7 +7,6 @@ import {
   getAmadeusTriptype,
   getAmadeusPax,
 } from "../../print/amadeus";
-import { unsafeHTML, unsafeScript } from "../../../unsafe-policy";
 
 const acEditions = [
   { name: "Algeria", value: "dz" },
@@ -153,63 +152,34 @@ function printAC() {
       );
     })
     .join("<br/>");
-  extra += '<br/><a href="javascript:addACPromo();">Add Promo Code</a>';
   extra += "</span></span>";
-  extra += addACPromoControls(acUrl);
-
   return {
     url: acUrl,
     title: "Air Canada",
     extra,
+    controls: () => addACPromoControls(acUrl),
   };
 }
 
 function addACPromoControls(url) {
-  var script = document.createElement("script");
-  script.appendChild(
-    document.createTextNode(unsafeScript("(" + addACPromo + ")();")),
-  );
-  (
-    document.body ||
-    document.head ||
-    document.documentElement
-  ).insertAdjacentHTML("beforeend", unsafeHTML(script.outerHTML));
-
-  var label = "Open";
-  var extra =
-    '<input type="input" id="ac-promo-input" size="8" style="display:none;margin:0 5px;"></input>';
-  extra +=
-    '<label style="font-size:' + Number(mptUserSettings.linkFontsize) + '%;">';
-  extra +=
-    '<a id="ac-promo-link" style="display:none" target="_blank" href="' +
-    url +
-    '">' +
-    label +
-    "</a></label>";
-  return extra;
-}
-
-function addACPromo() {
-  window.addACPromo = function () {
-    var input = document.getElementById("ac-promo-input");
-    input.style.display = "inline";
-    input.addEventListener("change", (event) => {
-      var replacement =
-        event.target.value != ""
-          ? "&AUTHORIZATION_ID=" + event.target.value
-          : "";
-      var link = document.getElementById("ac-promo-link");
-      var match = link.href.match(/(&AUTHORIZATION_ID=.*)/g);
-      if (match == null) {
-        link.href += replacement;
-      } else {
-        link.href = link.href.replace(match, replacement);
-      }
-    });
-
-    var link = document.getElementById("ac-promo-link");
-    link.style.display = "inline";
-  };
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "Add promo code";
+  const input = document.createElement("input");
+  input.size = 8;
+  input.setAttribute("aria-label", "Air Canada promo code");
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.textContent = "Open";
+  input.addEventListener("input", () => {
+    const destination = new URL(url);
+    if (input.value)
+      destination.searchParams.set("AUTHORIZATION_ID", input.value);
+    link.href = destination.href;
+  });
+  details.append(summary, input, link);
+  return details;
 }
 
 register("airlines", printAC);

@@ -46,7 +46,6 @@ function printQF() {
     }
 
     // Build search based on legs:
-    console.log("printQF: begin leg traversal...");
     var url = "";
     var prefixFltNbr = "sdcFlightNumber";
     var prefixSegRbd = "sdcSegmentRbd";

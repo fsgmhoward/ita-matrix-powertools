@@ -12,6 +12,10 @@ Script for greasemonkey + ITA Matrix
 - Current translations for the powertools interface: English, Deutsch
 ```
 
+### Booking links
+
+See the [provider audit and limitations](BOOKING-LINKS.md). Trip.com, Booking.com Flights and Google Flights start searches using the selected route and dates. Open **Passengers** to check ages and infant seating. When Matrix supplies only a total, the script initially counts everyone as an adult and prompts you to check.
+
 ### Posts you should read
 
 1. [General statement regarding this script](http://www.flyertalk.com/forum/travel-tools/1623427-ita-purchase-fares-orbitz-delta-united-userscript-4.html#post24394534)
@@ -77,7 +81,9 @@ You need to access the command line of your browser to execute the script. You c
 ### Contribution Guide
 
 1. Fork it!
-1. Run `npm install` to install dependencies
+1. Use Node.js 22, npm 10, Bash and protoc 3.12 or newer. Run `npm ci` to install dependencies and generate the Priceline types.
+1. Run `npm run type-check` and `npm test`. The tests rebuild both scripts and use jsdom without contacting providers.
+1. Run `npm run package:webext` after building to prepare the unpacked extension in `webext/`.
 1. Update javascript files `./src` _(the main userscript is now auto-generated)_
 1. Add change log
 1. Bump version number with `npm version [major|minor|patch]` (this automatically runs a build as well)

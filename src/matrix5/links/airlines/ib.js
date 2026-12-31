@@ -118,7 +118,7 @@ function printIB() {
   // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
   var cabins = ["Economy", "Economy", "Business", "First"];
   var createUrl = (edition, currency) =>
-    `http://www.iberia.com/web/partnerLink.do?${buildQueryString(
+    `https://www.iberia.com/web/partnerLink.do?${buildQueryString(
       currency,
       edition[1],
       edition[0],

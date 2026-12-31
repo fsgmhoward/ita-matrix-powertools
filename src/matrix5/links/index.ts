@@ -63,7 +63,7 @@ export function validatePax(config: {
   }
   // check Pax-Count
   if (
-    config.maxPaxcount <=
+    config.maxPaxcount <
     ret.adults +
       (config.countInf && ret.infLap) +
       ret.infSeat +

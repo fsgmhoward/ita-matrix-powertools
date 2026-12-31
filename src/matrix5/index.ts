@@ -3,7 +3,8 @@ import { createUsersettings } from "./print/settings";
 import classSettings from "./settings/itaSettings";
 import { loadUserSettings } from "./settings/userSettings";
 import { unsafeHTML } from "../unsafe-policy";
-import { readItinerary } from "./parse/itin";
+import { syncPassengers } from "./settings/appSettings";
+import { currentItin, readItinerary } from "./parse/itin";
 
 (async () => {
   await loadUserSettings();
@@ -59,6 +60,7 @@ function pageChanged() {
     ) {
       // if we are on the last step (Itinerary)
       await readItinerary();
+      syncPassengers(currentItin.passengers);
       printLinksContainer();
     }
   }, 200);

@@ -1,17 +1,35 @@
-import React from "dom-chef";
+import domChef from "dom-chef";
+
 import mptUserSettings from "../settings/userSettings";
 import classSettings from "../settings/itaSettings";
 
 import { findtargets, findtarget } from "../utils";
 import { unsafeHTML } from "../../unsafe-policy";
 
+// dom-chef produces DOM nodes and accepts HTML attributes in JSX.
+const React = domChef;
+declare namespace React.JSX {
+  type Element = Node;
+  interface IntrinsicElements {
+    [tag: string]: {
+      class?: string;
+      id?: string;
+      href?: string;
+      target?: string;
+      src?: string;
+      style?: Partial<CSSStyleDeclaration>;
+      onClick?: (event: MouseEvent) => void;
+    };
+  }
+}
+
 export type Link = {
   url: string;
   title: string;
   img?: string;
-  onclick?: HTMLAnchorElement["onclick"];
   desc?: string;
   extra?: string;
+  controls?: () => Node;
 };
 const links: { [key: string]: (() => Link)[] } = {};
 
@@ -45,13 +63,22 @@ export function printLinksContainer() {
   const groups = Object.keys(links);
   groups.forEach((group, i) => {
     const groupLinks = links[group]
-      .map((link) => link())
+      .map((factory) => {
+        try {
+          return factory();
+        } catch (error) {
+          console.warn(
+            "Powertools could not build a booking link",
+            factory.name,
+            error,
+          );
+        }
+      })
+      .filter(Boolean)
       .sort((a, b) => {
         return a.title.localeCompare(b.title);
       });
     groupLinks.forEach((link) => {
-      if (!link) return;
-
       if (link.img) {
         printImage(link);
       } else {
@@ -97,8 +124,8 @@ export function printImage(link: Link) {
         <div
           id={id}
           class="powertoolsitem powertoolsimage"
-          onClick={() => {
-            this.outerHTML = item;
+          onClick={(event) => {
+            (event.currentTarget as HTMLElement).replaceWith(item);
           }}
         >
           <span>{link.title}</span>
@@ -140,7 +167,7 @@ function printLink(link: Link) {
           href={link.url}
           target="_blank"
           onClick={(e) => {
-            link.onclick?.apply(this, e);
+            const anchor = e.currentTarget as HTMLAnchorElement;
             if (mptUserSettings.enableAffiliates !== 0) {
               e.preventDefault();
               window.open(
@@ -149,9 +176,9 @@ function printLink(link: Link) {
                     ? "122783X1686784"
                     : "122783X1611548"
                 }&url=${encodeURIComponent(
-                  e.target.href,
+                  anchor.href,
                 )}&sref=${encodeURIComponent(window.location.href)}`,
-                e.target.target,
+                anchor.target,
               );
               return false;
             }
@@ -162,6 +189,7 @@ function printLink(link: Link) {
         </a>
       </label>
       {extra?.childNodes && Array.from(extra.childNodes)}
+      {link.controls?.()}
       {link.desc && (
         <>
           <br />

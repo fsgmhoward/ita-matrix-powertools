@@ -50,7 +50,7 @@ function printKL() {
           (seg) =>
             `${seg.orig}:${seg.dep.year}${to2digits(seg.dep.month)}${to2digits(
               seg.dep.day,
-            )}@${to4digitTime(seg.dep.time)}:${seg.carrier}${to4digits(
+            )}@${to4digitTime(seg.dep.time24)}:${seg.carrier}${to4digits(
               seg.fnr,
             )}:${seg.bookingclass}>${seg.dest}`,
         )

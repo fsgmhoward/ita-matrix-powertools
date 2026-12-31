@@ -83,7 +83,7 @@ function buildQueryString(cur, pos = "", lang = null) {
       url += `&DepartureDate${j}=${seg.dep.year}-${to2digits(
         seg.dep.month,
       )}-${to2digits(seg.dep.day)}T${seg.dep.time24}:00`;
-      url += `&FareBasis${j}=` + seg.farebase;
+      url += `&FareBasis${j}=` + encodeURIComponent(seg.farebase);
     });
 
     url += `&Slice${i + 1}=` + slices.join(",");

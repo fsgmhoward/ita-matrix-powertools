@@ -1,3 +1,5 @@
+import { currentItin, isMulticity } from "../../parse/itin";
+import { isoDate } from "../../search";
 import mptUserSettings, { registerSetting } from "../../settings/userSettings";
 import { printNotification } from "../../utils";
 import { validatePax, register, anyCarriers } from "..";
@@ -120,18 +122,18 @@ function printLH() {
     return;
   }
 
+  var pax = validatePax({
+    maxPaxcount: 9,
+    countInf: false,
+    childAsAdult: 12,
+    sepInfSeat: false,
+    childMinAge: 2,
+  });
+  if (!pax) {
+    printNotification("Error: Failed to validate Passengers in printLH");
+    return;
+  }
   var createUrl = function (edition) {
-    var pax = validatePax({
-      maxPaxcount: 9,
-      countInf: false,
-      childAsAdult: 12,
-      sepInfSeat: false,
-      childMinAge: 2,
-    });
-    if (!pax) {
-      printNotification("Error: Failed to validate Passengers in printLH");
-      return false;
-    }
     // Old book.lufthansa.com Amadeus host is DNS-dead; use LH Group shop.
     return createLhGroupUrl("shop.lufthansa.com", edition, pax);
   };
@@ -159,6 +161,19 @@ function printLH() {
     })
     .join("<br/>");
   extra += "</span></span>";
+  if (!isMulticity()) {
+    const [out, back] = currentItin.itin;
+    const params = new URLSearchParams({
+      origin: out.orig,
+      destination: out.dest,
+      outboundDate: isoDate(out.dep),
+      adults: String(pax.adults),
+    });
+    if (back) params.set("returnDate", isoDate(back.dep));
+    if (!pax.children.length && !pax.infLap) {
+      extra += ` <a href="https://www.lufthansa.com/${edition[0].toLowerCase()}/en/flight-search?${params}" target="_blank">Search dates</a>`;
+    }
+  }
 
   return {
     url,

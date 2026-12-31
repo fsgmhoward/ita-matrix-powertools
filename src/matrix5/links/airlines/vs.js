@@ -74,6 +74,8 @@ function printVS() {
   return {
     url,
     title: "Virgin Atlantic",
+    extra:
+      ' <a href="https://www.virginatlantic.com/" target="_blank">Booking form</a>',
   };
 }
 
