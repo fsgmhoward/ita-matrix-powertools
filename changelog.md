@@ -4,12 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## Unreleased
+## [0.57.0] - 2026-12-31
 
 - Added Trip.com, Booking.com Flights, Google Flights and Southwest.
 - Updated booking links, retired broken destinations and documented [provider limitations](BOOKING-LINKS.md).
 - Read passenger counts from Matrix and corrected departure dates, fare codes and cabin handling.
 - Repaired clean installs and added offline userscript tests.
+- Added English and Simplified Chinese installation guides and [repository guidance for coding agents](AGENTS.md).
 
 ## [0.56.1] - 2025-01-09
 
