@@ -1,25 +1,28 @@
 // ==UserScript==
 // @name ITA Matrix Powertools
-// @namespace https://github.com/adamhwang/ita-matrix-powertools
+// @namespace https://github.com/fsgmhoward/ita-matrix-powertools
+// @homepageURL https://github.com/fsgmhoward/ita-matrix-powertools
+// @supportURL https://github.com/fsgmhoward/ita-matrix-powertools/issues
 // @description Adds new features and builds fare purchase links for ITA Matrix
-// @version 0.57.0
-// @icon https://raw.githubusercontent.com/adamhwang/ita-matrix-powertools/master/icons/icon32.png
+// @version 0.57.1
+// @icon https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/icons/icon32.png
+// @icon64 https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/icons/icon64.png
 // @require https://greasemonkey.github.io/gm4-polyfill/gm4-polyfill.js
 // @grant GM.getValue
-// @grant GM_setValue
+// @grant GM_getValue
 // @grant GM.setValue
 // @grant GM_setValue
 // @include /https?://((new)|(old))?matrix\.itasoftware\.com/.*$/
-// @updateURL https://greasyfork.org/scripts/395661-ita-matrix-powertools/code/ITA%20Matrix%20Powertools.meta.js
-// @installURL https://greasyfork.org/scripts/395661-ita-matrix-powertools/code/ITA%20Matrix%20Powertools.user.js
-// @downloadURL https://greasyfork.org/scripts/395661-ita-matrix-powertools/code/ITA%20Matrix%20Powertools.user.js
+// @updateURL https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/ita-matrix-powertools.user.js
+// @installURL https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/ita-matrix-powertools.user.js
+// @downloadURL https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/ita-matrix-powertools.user.js
 // @license GPL-2.0-only
 // ==/UserScript==
 
 /*
  Written by paul21, Steppo & Adam Hwang (IAkH) of FlyerTalk.com
- http://www.flyertalk.com/forum/members/paul21.html
- Includes contriutions by https://github.com/adamhwang/ita-matrix-powertools/blob/master/AUTHORS
+ https://www.flyertalk.com/forum/members/paul21.html
+ Contributors: https://github.com/fsgmhoward/ita-matrix-powertools/blob/master/AUTHORS
  GNU General Public License v2.0
 */
 
@@ -4777,7 +4780,7 @@ function boolToEnabled(value) {
 const appSettings = {
     isUserscript: !(typeof GM === "undefined" || typeof GM.info === "undefined"),
     itaLanguage: "en",
-    version: "0.57.0",
+    version: "0.57.1",
     retrycount: 1,
     laststatus: "",
     scriptrunning: 1,

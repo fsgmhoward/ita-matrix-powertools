@@ -1,6 +1,6 @@
 {
   "name": "ita-matrix-powertools",
-  "version": "0.57.0",
+  "version": "0.57.1",
   "description": "Adds new features and builds fare purchase links for ITA Matrix",
   "main": "ita-matrix-powertools.user.js",
   "scripts": {
@@ -11,9 +11,6 @@
     "minify": "uglifyjs ita-matrix-powertools.user.js -o script_minified.js",
     "version": "npm run authors && npm run build && git add ita-matrix-powertools.user.js script_minified.js AUTHORS",
     "package:webext": "node scripts/package.webext.js",
-    "release:chrome": "shipit chrome ./webext",
-    "release:firefox": "shipit firefox ./webext",
-    "release:opera": "shipit opera ./webext",
     "prepare": "husky install && npm run build:proto",
     "test": "npm run build && node test/links.test.cjs"
   },
@@ -31,7 +28,6 @@
     "@types/node": "^18.19.39",
     "@types/react": "^18.3.12",
     "@types/webpack-env": "^1.18.1",
-    "@wext/shipit": "github:adamhwang/wext-shipit",
     "dom-chef": "^4.2.2",
     "exports-loader": "^4.0.0",
     "husky": "^8.0.3",
@@ -42,7 +38,6 @@
     "ts-loader": "^9.4.4",
     "typescript": "^5.2.2",
     "uglify-es": "^3.3.9",
-    "upload-opera-extension": "github:adamhwang/upload-opera-extension",
     "webpack": "^5.88.2",
     "webpack-cli": "^5.1.4"
   }

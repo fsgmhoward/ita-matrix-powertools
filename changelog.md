@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.57.1] - 2026-12-31
+
+- Point userscript installation, updates, icons and support links to this fork.
+- Credit the original project in both READMEs and explain how to switch existing installations.
+- Remove the inherited extension store deployment jobs and publishing dependencies.
+
 ## [0.57.0] - 2026-12-31
 
 - Added Trip.com, Booking.com Flights, Google Flights and Southwest.

@@ -193,3 +193,31 @@ test("connections preserve slice endpoints and the inclusive passenger limit", a
   assert.equal(url("Trip.com").searchParams.get("quantity"), "9");
   assert.equal(links().filter((a) => a.textContent === "Use Kayak").length, 2);
 });
+
+test("generated userscript installs and updates from this fork", () => {
+  const pkg = require("../package.json");
+  const script = fs.readFileSync(pkg.main, "utf8");
+  const header = script.split("// ==/UserScript==")[0];
+  const repo = "fsgmhoward/ita-matrix-powertools";
+  const github = `https://github.com/${repo}`;
+  const raw = `https://raw.githubusercontent.com/${repo}/master`;
+  const expected = {
+    version: pkg.version,
+    namespace: github,
+    homepageURL: github,
+    supportURL: `${github}/issues`,
+    icon: `${raw}/icons/icon32.png`,
+    icon64: `${raw}/icons/icon64.png`,
+    installURL: `${raw}/${pkg.main}`,
+    updateURL: `${raw}/${pkg.main}`,
+    downloadURL: `${raw}/${pkg.main}`,
+  };
+  for (const [key, value] of Object.entries(expected)) {
+    const prefix = `// @${key} `;
+    const entries = header
+      .split("\n")
+      .filter((line) => line.startsWith(prefix));
+    assert.deepEqual(entries, [prefix + value]);
+  }
+  assert.ok(script.includes(`${github}/blob/master/AUTHORS`));
+});

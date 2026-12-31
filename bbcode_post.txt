@@ -29,7 +29,7 @@ Chrome: [IMG]http://i.imgur.com/54KVU0Q.jpg[/IMG]
   5) (At the > or >>) , press ENTER, links appear after 2 seconds
 
 
-[b]Contributors[/b]
+[b][url="https://github.com/fsgmhoward/ita-matrix-powertools/blob/master/AUTHORS"]Contributors[/url][/b]
 paul21
 Steppo
 18sas
@@ -39,12 +39,12 @@ Steppo
 
 [b][u]Latest--Install/Use These[/u][/b]
 
-[URL="https://raw.githubusercontent.com/paul21ft/ita-matrix-powertools/master/script_minified.txt"]Compressed Script
+[URL="https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/script_minified.js"]Compressed Script
 (Ctrl+A, Ctrl+C to copy all)[/url]
 
-[URL="https://github.com/paul21ft/ita-matrix-powertools/raw/master/ita-matrix-powertools.user.js"]Installable Userscript[/URL]
+[URL="https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/ita-matrix-powertools.user.js"]Installable Userscript[/URL]
 
-[url="https://github.com/paul21ft/ita-matrix-powertools"]GitHub Repo[/url]
+[url="https://github.com/fsgmhoward/ita-matrix-powertools"]GitHub Repo[/url]
 
 
 

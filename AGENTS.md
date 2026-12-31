@@ -32,5 +32,5 @@ npm test
 
 ## Documentation and Git
 
-- Keep [English](README.md) and [Simplified Chinese](README.zh-CN.md) instructions aligned, with reciprocal links and the FlyerTalk discussion. Keep installation focused on the repository script. [header.js](header.js) still points automatic updates to upstream Greasy Fork, which is why both guides advise disabling them.
+- Keep [English](README.md) and [Simplified Chinese](README.zh-CN.md) instructions aligned, with reciprocal links and the FlyerTalk discussion. Keep installation focused on the repository script. Keep the personal-use note, upstream credit and local AUTHORS link in both guides. The namespace, homepage, support, icons and update URLs in [header.js](header.js) belong to this fork. Bump the package version and rebuild for userscript updates.
 - Use the configured Git identity and GPG signing when committing. If the key is locked, ask the maintainer to unlock it locally. Keep credentials and machine-specific key details out of the repository. Push only when requested.
