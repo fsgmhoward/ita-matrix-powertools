@@ -1,3 +1,4 @@
+import passengers from "../../settings/paxSettings";
 import { monthnumberToName, toTitleCase } from "../../utils";
 import { register } from "..";
 import {
@@ -81,7 +82,12 @@ export const createUrl = (host) => {
       .map((itin) => `${itin.orig}${itin.dest}${convertDate(itin.dep, false)}`)
       .join(",");
   }
-  ggUrl += "/" + currentItin.numPax;
+  const total =
+    passengers.adults +
+    passengers.cAges.length +
+    passengers.infantsSeat +
+    passengers.infantsLap;
+  ggUrl += "/" + total;
   ggUrl +=
     "?selectionKey=" +
     currentItin.itin
@@ -123,6 +129,7 @@ function printEtraveli() {
   return {
     url: ggUrl,
     title: editions[0].name,
+    desc: "Search by passenger total · check ages and passenger types",
     extra,
   };
 }

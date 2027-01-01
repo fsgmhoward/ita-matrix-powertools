@@ -20,13 +20,15 @@ function printPriceline() {
     maxPaxcount: 9,
     countInf: true,
     childAsAdult: 18,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
   if (!pax) {
     printNotification("Error: Failed to validate Passengers in printPriceline");
     return;
   }
+  // This handoff has no verified infant encoding.
+  if (pax.infSeat || pax.infLap) return;
 
   const unknownRandom = getRandomInt(200);
 
@@ -100,7 +102,7 @@ function printPriceline() {
             origin: seg.orig,
             destination: seg.dest,
             flightNumber: seg.fnr + "",
-            carrier: seg.farecarrier,
+            carrier: seg.carrier,
             bookingCode: seg.bookingclass,
             cabin: cabins[getCabin(seg.cabin)],
           };
@@ -124,6 +126,7 @@ function printPriceline() {
   return {
     url,
     title: "Priceline",
+    desc: "Check flight numbers · results may be reordered",
   };
 }
 

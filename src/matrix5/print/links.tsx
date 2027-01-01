@@ -1,4 +1,6 @@
 import domChef from "dom-chef";
+import { currentItin } from "../parse/itin";
+import { isoDate } from "../search";
 
 import mptUserSettings from "../settings/userSettings";
 import classSettings from "../settings/itaSettings";
@@ -60,8 +62,37 @@ export function printLinksContainer() {
     elems[i].parentElement.removeChild(elems[i]);
   }
 
-  const groups = Object.keys(links);
-  groups.forEach((group, i) => {
+  // Keep a single reference visible when providers return ranked results.
+  if (currentItin.itin?.length) {
+    const reference = (
+      <li
+        class="powertoolsitem"
+        style={{ listStyle: "none", marginLeft: "-20px", marginBottom: "10px" }}
+      >
+        <strong>Match these flights</strong>
+        {currentItin.itin.flatMap((leg) =>
+          leg.seg.map((seg) => (
+            <div>
+              {isoDate(seg.dep)} · {seg.orig}–{seg.dest}
+              <br />
+              <strong>
+                {seg.carrier}
+                {seg.fnr}
+              </strong>{" "}
+              · {seg.dep.time24}–{seg.arr.time24}
+              {seg.bookingclass && ` (${seg.bookingclass})`}
+              {seg.farebase && ` · ${seg.farebase}`}
+            </div>
+          )),
+        )}
+        <div>Check airport codes. Results may include nearby airports.</div>
+      </li>
+    );
+    div.appendChild(reference);
+  }
+
+  let hasVisibleGroup = false;
+  Object.keys(links).forEach((group) => {
     const groupLinks = links[group]
       .map((factory) => {
         try {
@@ -78,6 +109,9 @@ export function printLinksContainer() {
       .sort((a, b) => {
         return a.title.localeCompare(b.title);
       });
+    if (!groupLinks.length) return;
+    if (hasVisibleGroup) printSeparator();
+    hasVisibleGroup = true;
     groupLinks.forEach((link) => {
       if (link.img) {
         printImage(link);
@@ -85,8 +119,6 @@ export function printLinksContainer() {
         printUrlInline(link);
       }
     });
-
-    links[group].length && i != groups.length - 1 && printSeperator();
   });
 }
 
@@ -168,7 +200,11 @@ function printLink(link: Link) {
           target="_blank"
           onClick={(e) => {
             const anchor = e.currentTarget as HTMLAnchorElement;
-            if (mptUserSettings.enableAffiliates !== 0) {
+            // Fragment-based searches need the hash to reach the site's router.
+            if (
+              mptUserSettings.enableAffiliates !== 0 &&
+              !anchor.hash.startsWith("#/results/")
+            ) {
               e.preventDefault();
               window.open(
                 `https://go.skimresources.com/?id=${
@@ -206,7 +242,7 @@ function printLink(link: Link) {
   );
 }
 
-function printSeperator() {
+function printSeparator() {
   const container = getSidebarContainer();
   container && container.appendChild(<hr class="powertoolsitem" />);
 }

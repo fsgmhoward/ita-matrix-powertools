@@ -1,3 +1,4 @@
+import { multiCityForm } from "../../search";
 import { register, validatePax } from "..";
 import {
   currentItin,
@@ -60,7 +61,13 @@ const editions = [
 const cabins = [0, 0, 1, 2];
 
 function print() {
-  if (isMulticity()) return; // no multi segments
+  if (isMulticity())
+    return multiCityForm(
+      "Jetcost",
+      "https://us.jetcost.com/en",
+      currentItin.itin,
+      "Select Multi-city via Kiwi.com",
+    );
 
   var pax = validatePax({
     maxPaxcount: 9,

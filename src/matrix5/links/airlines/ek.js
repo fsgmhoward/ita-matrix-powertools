@@ -5,9 +5,11 @@ import {
   currentItin,
   getCurrentSegs,
   isOneway,
-  isRoundtrip,
+  isMulticity,
 } from "../../../matrix5/parse/itin";
 import { getCabin } from "../../settings/appSettings";
+
+import { multiCityForm } from "../../search";
 
 const cabins = ["0", "0", "1", "2"];
 
@@ -112,8 +114,13 @@ const editions = [
 ];
 
 function print() {
-  if (!anyCarriers("EK")) {
-    return;
+  if (!anyCarriers("EK")) return;
+  if (isMulticity()) {
+    return multiCityForm(
+      "Emirates",
+      "https://www.emirates.com/english/book/",
+      currentItin.itin,
+    );
   }
 
   const pax = validatePax({
@@ -128,7 +135,6 @@ function print() {
     return;
   }
 
-  let desc = "";
   const createUrl = function (edition) {
     let url = `https://www.emirates.com/sessionhandler.aspx?pageurl=/IBE.aspx&pub=${edition}&j=f&section=IBE&j=t&seldcity1=${
       currentItin.itin[0].orig
@@ -145,25 +151,8 @@ function print() {
     }&showsearch=false&showTeenager=false&showOFW=false&chkFlexibleDates=false&resultby=0&multiCity=`;
     if (isOneway()) {
       url += `&seladate1=&TID=OW`;
-    } else if (isRoundtrip()) {
-      url += `&seladate1=${formatDate(currentItin.itin[1].dep)}&TID=SB`;
     } else {
-      // open-jaw and multi-city for mobile only (TID=AS)
-      url =
-        `https://mobile.emirates.com${edition}/CAB/IBE/searchResults.xhtml?cugoDisabledCabinClass=true&flexiDate=false&searchType=MC&classTypeRadioMulti=0&bookingType=Revenue&originInterlineFlag=false&destInterlineFlag=false&totalAdults=${pax.adults}&totalTeens=0&totalChildren=${pax.children.length}&totalInfants=${pax.infLap}&` +
-        currentItin.itin
-          .map(
-            (itin) =>
-              `fromCity=${itin.orig}&toCity=${itin.dest}&classType=${
-                cabins[getCabin(Math.max(...itin.seg.map((seg) => seg.cabin)))]
-              }&departDay=${to2digits(itin.dep.day)}&departMonth=${to2digits(
-                itin.dep.month,
-              )}&departYear=${
-                itin.dep.year
-              }&returnDay=&returnMonth=&returnYear=`,
-          )
-          .join("&");
-      desc = "Mobile (or resize browser)";
+      url += `&seladate1=${formatDate(currentItin.itin[1].dep)}&TID=SB`;
     }
     return url;
   };
@@ -190,7 +179,6 @@ function print() {
   return {
     url,
     title: "Emirates",
-    desc,
     extra,
   };
 }

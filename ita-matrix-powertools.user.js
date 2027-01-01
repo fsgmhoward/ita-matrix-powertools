@@ -4,7 +4,7 @@
 // @homepageURL https://github.com/fsgmhoward/ita-matrix-powertools
 // @supportURL https://github.com/fsgmhoward/ita-matrix-powertools/issues
 // @description Adds new features and builds fare purchase links for ITA Matrix
-// @version 0.57.1
+// @version 0.57.4
 // @icon https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/icons/icon32.png
 // @icon64 https://raw.githubusercontent.com/fsgmhoward/ita-matrix-powertools/master/icons/icon64.png
 // @require https://greasemonkey.github.io/gm4-polyfill/gm4-polyfill.js
@@ -39,445 +39,16 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ "./node_modules/base64-js/index.js":
-/***/ ((__unused_webpack_module, exports) => {
-
-"use strict";
-var __webpack_unused_export__;
-
-
-__webpack_unused_export__ = byteLength
-__webpack_unused_export__ = toByteArray
-exports.fromByteArray = fromByteArray
-
-var lookup = []
-var revLookup = []
-var Arr = typeof Uint8Array !== 'undefined' ? Uint8Array : Array
-
-var code = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-for (var i = 0, len = code.length; i < len; ++i) {
-  lookup[i] = code[i]
-  revLookup[code.charCodeAt(i)] = i
-}
-
-// Support decoding URL-safe base64 strings, as Node.js does.
-// See: https://en.wikipedia.org/wiki/Base64#URL_applications
-revLookup['-'.charCodeAt(0)] = 62
-revLookup['_'.charCodeAt(0)] = 63
-
-function getLens (b64) {
-  var len = b64.length
-
-  if (len % 4 > 0) {
-    throw new Error('Invalid string. Length must be a multiple of 4')
-  }
-
-  // Trim off extra bytes after placeholder bytes are found
-  // See: https://github.com/beatgammit/base64-js/issues/42
-  var validLen = b64.indexOf('=')
-  if (validLen === -1) validLen = len
-
-  var placeHoldersLen = validLen === len
-    ? 0
-    : 4 - (validLen % 4)
-
-  return [validLen, placeHoldersLen]
-}
-
-// base64 is 4/3 + up to two characters of the original data
-function byteLength (b64) {
-  var lens = getLens(b64)
-  var validLen = lens[0]
-  var placeHoldersLen = lens[1]
-  return ((validLen + placeHoldersLen) * 3 / 4) - placeHoldersLen
-}
-
-function _byteLength (b64, validLen, placeHoldersLen) {
-  return ((validLen + placeHoldersLen) * 3 / 4) - placeHoldersLen
-}
-
-function toByteArray (b64) {
-  var tmp
-  var lens = getLens(b64)
-  var validLen = lens[0]
-  var placeHoldersLen = lens[1]
-
-  var arr = new Arr(_byteLength(b64, validLen, placeHoldersLen))
-
-  var curByte = 0
-
-  // if there are placeholders, only get up to the last complete 4 chars
-  var len = placeHoldersLen > 0
-    ? validLen - 4
-    : validLen
-
-  var i
-  for (i = 0; i < len; i += 4) {
-    tmp =
-      (revLookup[b64.charCodeAt(i)] << 18) |
-      (revLookup[b64.charCodeAt(i + 1)] << 12) |
-      (revLookup[b64.charCodeAt(i + 2)] << 6) |
-      revLookup[b64.charCodeAt(i + 3)]
-    arr[curByte++] = (tmp >> 16) & 0xFF
-    arr[curByte++] = (tmp >> 8) & 0xFF
-    arr[curByte++] = tmp & 0xFF
-  }
-
-  if (placeHoldersLen === 2) {
-    tmp =
-      (revLookup[b64.charCodeAt(i)] << 2) |
-      (revLookup[b64.charCodeAt(i + 1)] >> 4)
-    arr[curByte++] = tmp & 0xFF
-  }
-
-  if (placeHoldersLen === 1) {
-    tmp =
-      (revLookup[b64.charCodeAt(i)] << 10) |
-      (revLookup[b64.charCodeAt(i + 1)] << 4) |
-      (revLookup[b64.charCodeAt(i + 2)] >> 2)
-    arr[curByte++] = (tmp >> 8) & 0xFF
-    arr[curByte++] = tmp & 0xFF
-  }
-
-  return arr
-}
-
-function tripletToBase64 (num) {
-  return lookup[num >> 18 & 0x3F] +
-    lookup[num >> 12 & 0x3F] +
-    lookup[num >> 6 & 0x3F] +
-    lookup[num & 0x3F]
-}
-
-function encodeChunk (uint8, start, end) {
-  var tmp
-  var output = []
-  for (var i = start; i < end; i += 3) {
-    tmp =
-      ((uint8[i] << 16) & 0xFF0000) +
-      ((uint8[i + 1] << 8) & 0xFF00) +
-      (uint8[i + 2] & 0xFF)
-    output.push(tripletToBase64(tmp))
-  }
-  return output.join('')
-}
-
-function fromByteArray (uint8) {
-  var tmp
-  var len = uint8.length
-  var extraBytes = len % 3 // if we have 1 byte left, pad 2 bytes
-  var parts = []
-  var maxChunkLength = 16383 // must be multiple of 3
-
-  // go through the array every three bytes, we'll deal with trailing stuff later
-  for (var i = 0, len2 = len - extraBytes; i < len2; i += maxChunkLength) {
-    parts.push(encodeChunk(uint8, i, (i + maxChunkLength) > len2 ? len2 : (i + maxChunkLength)))
-  }
-
-  // pad the end with zeros, but make sure to not forget the extra bytes
-  if (extraBytes === 1) {
-    tmp = uint8[len - 1]
-    parts.push(
-      lookup[tmp >> 2] +
-      lookup[(tmp << 4) & 0x3F] +
-      '=='
-    )
-  } else if (extraBytes === 2) {
-    tmp = (uint8[len - 2] << 8) + uint8[len - 1]
-    parts.push(
-      lookup[tmp >> 10] +
-      lookup[(tmp >> 4) & 0x3F] +
-      lookup[(tmp << 2) & 0x3F] +
-      '='
-    )
-  }
-
-  return parts.join('')
-}
-
-
-/***/ }),
-
-/***/ "./node_modules/date-fns/_lib/assign/index.js":
-/***/ ((module, exports) => {
-
-"use strict";
-
-
-Object.defineProperty(exports, "__esModule", ({
-  value: true
-}));
-exports["default"] = assign;
-function assign(target, object) {
-  if (target == null) {
-    throw new TypeError('assign requires that input parameter not be null or undefined');
-  }
-  for (var property in object) {
-    if (Object.prototype.hasOwnProperty.call(object, property)) {
-      ;
-      target[property] = object[property];
-    }
-  }
-  return target;
-}
-module.exports = exports.default;
-
-/***/ }),
-
-/***/ "./node_modules/date-fns/_lib/cloneObject/index.js":
-/***/ ((module, exports, __webpack_require__) => {
-
-"use strict";
-
-
-var _interopRequireDefault = (__webpack_require__("./node_modules/date-fns/node_modules/@babel/runtime/helpers/interopRequireDefault.js")["default"]);
-Object.defineProperty(exports, "__esModule", ({
-  value: true
-}));
-exports["default"] = cloneObject;
-var _index = _interopRequireDefault(__webpack_require__("./node_modules/date-fns/_lib/assign/index.js"));
-function cloneObject(object) {
-  return (0, _index.default)({}, object);
-}
-module.exports = exports.default;
-
-/***/ }),
-
-/***/ "./node_modules/date-fns/_lib/getTimezoneOffsetInMilliseconds/index.js":
-/***/ ((module, exports) => {
-
-"use strict";
-
-
-Object.defineProperty(exports, "__esModule", ({
-  value: true
-}));
-exports["default"] = getTimezoneOffsetInMilliseconds;
-/**
- * Google Chrome as of 67.0.3396.87 introduced timezones with offset that includes seconds.
- * They usually appear for dates that denote time before the timezones were introduced
- * (e.g. for 'Europe/Prague' timezone the offset is GMT+00:57:44 before 1 October 1891
- * and GMT+01:00:00 after that date)
- *
- * Date#getTimezoneOffset returns the offset in minutes and would return 57 for the example above,
- * which would lead to incorrect calculations.
- *
- * This function returns the timezone offset in milliseconds that takes seconds in account.
- */
-function getTimezoneOffsetInMilliseconds(date) {
-  var utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()));
-  utcDate.setUTCFullYear(date.getFullYear());
-  return date.getTime() - utcDate.getTime();
-}
-module.exports = exports.default;
-
-/***/ }),
-
-/***/ "./node_modules/date-fns/_lib/toInteger/index.js":
-/***/ ((module, exports) => {
-
-"use strict";
-
-
-Object.defineProperty(exports, "__esModule", ({
-  value: true
-}));
-exports["default"] = toInteger;
-function toInteger(dirtyNumber) {
-  if (dirtyNumber === null || dirtyNumber === true || dirtyNumber === false) {
-    return NaN;
-  }
-  var number = Number(dirtyNumber);
-  if (isNaN(number)) {
-    return number;
-  }
-  return number < 0 ? Math.ceil(number) : Math.floor(number);
-}
-module.exports = exports.default;
-
-/***/ }),
-
-/***/ "./src/matrix5/index.ts":
+/***/ "./node_modules/@protobuf-ts/runtime/build/es2015/message-type.js":
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
 "use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _print_links__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/print/links.tsx");
-/* harmony import */ var _print_settings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/print/settings.ts");
-/* harmony import */ var _settings_itaSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/itaSettings.ts");
-/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
-/* harmony import */ var _unsafe_policy__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/unsafe-policy.ts");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var _parse_itin__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("./src/matrix5/parse/itin.ts");
 
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  MessageType: () => (/* binding */ MessageType)
+});
 
-
-
-
-
-
-(async () => {
-    await (0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_3__.loadUserSettings)();
-    const appRoot = document.querySelector("app-root");
-    if (!appRoot)
-        return;
-    (0,_print_settings__WEBPACK_IMPORTED_MODULE_1__.createUsersettings)(appRoot);
-    injectCss();
-    const isUserscript = !(typeof GM === "undefined" || typeof GM.info === "undefined");
-    if (window.top === window.self) {
-        if (!isUserscript || document.readyState == "complete") {
-            startScript();
-        }
-        else {
-            window.addEventListener("load", () => startScript(), false);
-        }
-    }
-})();
-let oldHref;
-function startScript() {
-    pageChanged();
-    var bodyList = document.querySelector("body");
-    var observer = new MutationObserver(function (mutations) {
-        mutations.forEach(function (mutation) {
-            if (oldHref != document.location.href) {
-                oldHref = document.location.href;
-                pageChanged();
-            }
-        });
-    });
-    var config = {
-        childList: true,
-        subtree: true,
-    };
-    observer.observe(bodyList, config);
-}
-function pageChanged() {
-    setTimeout(async () => {
-        const steps = document.querySelectorAll(".mat-step-header");
-        if (steps.length > 0 &&
-            steps[steps.length - 1].attributes["aria-selected"].value === "true") {
-            // if we are on the last step (Itinerary)
-            await (0,_parse_itin__WEBPACK_IMPORTED_MODULE_6__.readItinerary)();
-            (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_5__.syncPassengers)(_parse_itin__WEBPACK_IMPORTED_MODULE_6__.currentItin.passengers);
-            (0,_print_links__WEBPACK_IMPORTED_MODULE_0__.printLinksContainer)();
-        }
-    }, 200);
-}
-function injectCss() {
-    let css = "", head = document.head || document.getElementsByTagName("head")[0], style = document.createElement("style");
-    css +=
-        ".pt-hover-menu, .pt-hover-menu-flex { position:absolute; padding: 8px; z-index: 1; background-color: #FFF; border: 1px solid #808080; display:none; }";
-    css += ".pt-hover-container:hover .pt-hover-menu { display:inline; }";
-    css += ".pt-hover-container:hover .pt-hover-menu-flex { display:flex; }";
-    css += ".pt-textlink a { text-decoration: none; color: black; }";
-    css += `.${_settings_itaSettings__WEBPACK_IMPORTED_MODULE_2__["default"].resultpage.mcDiv}.powertoolslinkinlinecontainer { background-color: #f2f2f2; }`;
-    css +=
-        ".pt-history-item:hover .pt-history-action { visibility: visible !important; }";
-    style.appendChild(document.createTextNode((0,_unsafe_policy__WEBPACK_IMPORTED_MODULE_4__.unsafeHTML)(css)));
-    head.appendChild(style);
-}
-
-
-/***/ }),
-
-/***/ "./src/matrix5/links/index.ts":
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   allCarriers: () => (/* binding */ allCarriers),
-/* harmony export */   anyCarriers: () => (/* binding */ anyCarriers),
-/* harmony export */   register: () => (/* binding */ register),
-/* harmony export */   validatePax: () => (/* binding */ validatePax)
-/* harmony export */ });
-/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
-/* harmony import */ var _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/paxSettings.js");
-/* harmony import */ var _print_links__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/print/links.tsx");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-
-
-
-
-const req = __webpack_require__("./src/matrix5/links sync recursive .[jt]s$");
-req.keys().forEach(req);
-/**
- * Registers a link
- */
-function register(type, factory) {
-    (0,_print_links__WEBPACK_IMPORTED_MODULE_2__.registerLink)(type, factory);
-}
-function allCarriers(...args) {
-    return (_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].showAllAirlines ||
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.carriers.every((cxr) => args.some((arg) => cxr === arg)));
-}
-function anyCarriers(...args) {
-    return (_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].showAllAirlines ||
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.carriers.some((cxr) => args.some((arg) => cxr === arg)));
-}
-function validatePax(config) {
-    var tmpChildren = new Array();
-    // push cur children
-    for (var i = 0; i < _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].cAges.length; i++) {
-        tmpChildren.push(_settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].cAges[i]);
-    }
-    var ret = {
-        adults: _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].adults,
-        children: new Array(),
-        infLap: _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].infantsLap,
-        infSeat: 0,
-    };
-    if (config.sepInfSeat === true) {
-        ret.infSeat = _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].infantsSeat;
-    }
-    else {
-        for (var i = 0; i < _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].infantsSeat; i++) {
-            tmpChildren.push(config.childMinAge);
-        }
-    }
-    // process children
-    for (var i = 0; i < tmpChildren.length; i++) {
-        if (tmpChildren[i] < config.childAsAdult) {
-            ret.children.push(tmpChildren[i]);
-        }
-        else {
-            ret.adults++;
-        }
-    }
-    // check Pax-Count
-    if (config.maxPaxcount <
-        ret.adults +
-            (config.countInf && ret.infLap) +
-            ret.infSeat +
-            ret.children.length) {
-        console.log("Too many passengers");
-        return;
-    }
-    if (0 === ret.adults + ret.infSeat + ret.children.length) {
-        console.log("No passengers");
-        return;
-    }
-    return ret;
-}
-
-
-/***/ }),
-
-/***/ "./src/matrix5/links/otas/priceline.ts":
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
-
-// EXTERNAL MODULE: ./node_modules/base64-js/index.js
-var base64_js = __webpack_require__("./node_modules/base64-js/index.js");
-// EXTERNAL MODULE: ./src/matrix5/utils.js
-var utils = __webpack_require__("./src/matrix5/utils.js");
-// EXTERNAL MODULE: ./src/matrix5/links/index.ts
-var links = __webpack_require__("./src/matrix5/links/index.ts");
-// EXTERNAL MODULE: ./src/matrix5/parse/itin.ts
-var itin = __webpack_require__("./src/matrix5/parse/itin.ts");
 ;// CONCATENATED MODULE: ./node_modules/@protobuf-ts/runtime/build/es2015/lower-camel-case.js
 /**
  * Converts snake_case to lowerCamelCase.
@@ -3597,13 +3168,457 @@ class MessageType {
     }
 }
 
+
+/***/ }),
+
+/***/ "./node_modules/base64-js/index.js":
+/***/ ((__unused_webpack_module, exports) => {
+
+"use strict";
+var __webpack_unused_export__;
+
+
+__webpack_unused_export__ = byteLength
+__webpack_unused_export__ = toByteArray
+exports.fromByteArray = fromByteArray
+
+var lookup = []
+var revLookup = []
+var Arr = typeof Uint8Array !== 'undefined' ? Uint8Array : Array
+
+var code = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+for (var i = 0, len = code.length; i < len; ++i) {
+  lookup[i] = code[i]
+  revLookup[code.charCodeAt(i)] = i
+}
+
+// Support decoding URL-safe base64 strings, as Node.js does.
+// See: https://en.wikipedia.org/wiki/Base64#URL_applications
+revLookup['-'.charCodeAt(0)] = 62
+revLookup['_'.charCodeAt(0)] = 63
+
+function getLens (b64) {
+  var len = b64.length
+
+  if (len % 4 > 0) {
+    throw new Error('Invalid string. Length must be a multiple of 4')
+  }
+
+  // Trim off extra bytes after placeholder bytes are found
+  // See: https://github.com/beatgammit/base64-js/issues/42
+  var validLen = b64.indexOf('=')
+  if (validLen === -1) validLen = len
+
+  var placeHoldersLen = validLen === len
+    ? 0
+    : 4 - (validLen % 4)
+
+  return [validLen, placeHoldersLen]
+}
+
+// base64 is 4/3 + up to two characters of the original data
+function byteLength (b64) {
+  var lens = getLens(b64)
+  var validLen = lens[0]
+  var placeHoldersLen = lens[1]
+  return ((validLen + placeHoldersLen) * 3 / 4) - placeHoldersLen
+}
+
+function _byteLength (b64, validLen, placeHoldersLen) {
+  return ((validLen + placeHoldersLen) * 3 / 4) - placeHoldersLen
+}
+
+function toByteArray (b64) {
+  var tmp
+  var lens = getLens(b64)
+  var validLen = lens[0]
+  var placeHoldersLen = lens[1]
+
+  var arr = new Arr(_byteLength(b64, validLen, placeHoldersLen))
+
+  var curByte = 0
+
+  // if there are placeholders, only get up to the last complete 4 chars
+  var len = placeHoldersLen > 0
+    ? validLen - 4
+    : validLen
+
+  var i
+  for (i = 0; i < len; i += 4) {
+    tmp =
+      (revLookup[b64.charCodeAt(i)] << 18) |
+      (revLookup[b64.charCodeAt(i + 1)] << 12) |
+      (revLookup[b64.charCodeAt(i + 2)] << 6) |
+      revLookup[b64.charCodeAt(i + 3)]
+    arr[curByte++] = (tmp >> 16) & 0xFF
+    arr[curByte++] = (tmp >> 8) & 0xFF
+    arr[curByte++] = tmp & 0xFF
+  }
+
+  if (placeHoldersLen === 2) {
+    tmp =
+      (revLookup[b64.charCodeAt(i)] << 2) |
+      (revLookup[b64.charCodeAt(i + 1)] >> 4)
+    arr[curByte++] = tmp & 0xFF
+  }
+
+  if (placeHoldersLen === 1) {
+    tmp =
+      (revLookup[b64.charCodeAt(i)] << 10) |
+      (revLookup[b64.charCodeAt(i + 1)] << 4) |
+      (revLookup[b64.charCodeAt(i + 2)] >> 2)
+    arr[curByte++] = (tmp >> 8) & 0xFF
+    arr[curByte++] = tmp & 0xFF
+  }
+
+  return arr
+}
+
+function tripletToBase64 (num) {
+  return lookup[num >> 18 & 0x3F] +
+    lookup[num >> 12 & 0x3F] +
+    lookup[num >> 6 & 0x3F] +
+    lookup[num & 0x3F]
+}
+
+function encodeChunk (uint8, start, end) {
+  var tmp
+  var output = []
+  for (var i = start; i < end; i += 3) {
+    tmp =
+      ((uint8[i] << 16) & 0xFF0000) +
+      ((uint8[i + 1] << 8) & 0xFF00) +
+      (uint8[i + 2] & 0xFF)
+    output.push(tripletToBase64(tmp))
+  }
+  return output.join('')
+}
+
+function fromByteArray (uint8) {
+  var tmp
+  var len = uint8.length
+  var extraBytes = len % 3 // if we have 1 byte left, pad 2 bytes
+  var parts = []
+  var maxChunkLength = 16383 // must be multiple of 3
+
+  // go through the array every three bytes, we'll deal with trailing stuff later
+  for (var i = 0, len2 = len - extraBytes; i < len2; i += maxChunkLength) {
+    parts.push(encodeChunk(uint8, i, (i + maxChunkLength) > len2 ? len2 : (i + maxChunkLength)))
+  }
+
+  // pad the end with zeros, but make sure to not forget the extra bytes
+  if (extraBytes === 1) {
+    tmp = uint8[len - 1]
+    parts.push(
+      lookup[tmp >> 2] +
+      lookup[(tmp << 4) & 0x3F] +
+      '=='
+    )
+  } else if (extraBytes === 2) {
+    tmp = (uint8[len - 2] << 8) + uint8[len - 1]
+    parts.push(
+      lookup[tmp >> 10] +
+      lookup[(tmp >> 4) & 0x3F] +
+      lookup[(tmp << 2) & 0x3F] +
+      '='
+    )
+  }
+
+  return parts.join('')
+}
+
+
+/***/ }),
+
+/***/ "./node_modules/date-fns/_lib/assign/index.js":
+/***/ ((module, exports) => {
+
+"use strict";
+
+
+Object.defineProperty(exports, "__esModule", ({
+  value: true
+}));
+exports["default"] = assign;
+function assign(target, object) {
+  if (target == null) {
+    throw new TypeError('assign requires that input parameter not be null or undefined');
+  }
+  for (var property in object) {
+    if (Object.prototype.hasOwnProperty.call(object, property)) {
+      ;
+      target[property] = object[property];
+    }
+  }
+  return target;
+}
+module.exports = exports.default;
+
+/***/ }),
+
+/***/ "./node_modules/date-fns/_lib/cloneObject/index.js":
+/***/ ((module, exports, __webpack_require__) => {
+
+"use strict";
+
+
+var _interopRequireDefault = (__webpack_require__("./node_modules/date-fns/node_modules/@babel/runtime/helpers/interopRequireDefault.js")["default"]);
+Object.defineProperty(exports, "__esModule", ({
+  value: true
+}));
+exports["default"] = cloneObject;
+var _index = _interopRequireDefault(__webpack_require__("./node_modules/date-fns/_lib/assign/index.js"));
+function cloneObject(object) {
+  return (0, _index.default)({}, object);
+}
+module.exports = exports.default;
+
+/***/ }),
+
+/***/ "./node_modules/date-fns/_lib/getTimezoneOffsetInMilliseconds/index.js":
+/***/ ((module, exports) => {
+
+"use strict";
+
+
+Object.defineProperty(exports, "__esModule", ({
+  value: true
+}));
+exports["default"] = getTimezoneOffsetInMilliseconds;
+/**
+ * Google Chrome as of 67.0.3396.87 introduced timezones with offset that includes seconds.
+ * They usually appear for dates that denote time before the timezones were introduced
+ * (e.g. for 'Europe/Prague' timezone the offset is GMT+00:57:44 before 1 October 1891
+ * and GMT+01:00:00 after that date)
+ *
+ * Date#getTimezoneOffset returns the offset in minutes and would return 57 for the example above,
+ * which would lead to incorrect calculations.
+ *
+ * This function returns the timezone offset in milliseconds that takes seconds in account.
+ */
+function getTimezoneOffsetInMilliseconds(date) {
+  var utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()));
+  utcDate.setUTCFullYear(date.getFullYear());
+  return date.getTime() - utcDate.getTime();
+}
+module.exports = exports.default;
+
+/***/ }),
+
+/***/ "./node_modules/date-fns/_lib/toInteger/index.js":
+/***/ ((module, exports) => {
+
+"use strict";
+
+
+Object.defineProperty(exports, "__esModule", ({
+  value: true
+}));
+exports["default"] = toInteger;
+function toInteger(dirtyNumber) {
+  if (dirtyNumber === null || dirtyNumber === true || dirtyNumber === false) {
+    return NaN;
+  }
+  var number = Number(dirtyNumber);
+  if (isNaN(number)) {
+    return number;
+  }
+  return number < 0 ? Math.ceil(number) : Math.floor(number);
+}
+module.exports = exports.default;
+
+/***/ }),
+
+/***/ "./src/matrix5/index.ts":
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _print_links__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/print/links.tsx");
+/* harmony import */ var _print_settings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/print/settings.ts");
+/* harmony import */ var _settings_itaSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/itaSettings.ts");
+/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
+/* harmony import */ var _unsafe_policy__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/unsafe-policy.ts");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var _parse_itin__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+
+
+
+
+
+
+
+(async () => {
+    await (0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_3__.loadUserSettings)();
+    const appRoot = document.querySelector("app-root");
+    if (!appRoot)
+        return;
+    (0,_print_settings__WEBPACK_IMPORTED_MODULE_1__.createUsersettings)(appRoot);
+    injectCss();
+    const isUserscript = !(typeof GM === "undefined" || typeof GM.info === "undefined");
+    if (window.top === window.self) {
+        if (!isUserscript || document.readyState == "complete") {
+            startScript();
+        }
+        else {
+            window.addEventListener("load", () => startScript(), false);
+        }
+    }
+})();
+let oldHref;
+function startScript() {
+    pageChanged();
+    var bodyList = document.querySelector("body");
+    var observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+            if (oldHref != document.location.href) {
+                oldHref = document.location.href;
+                pageChanged();
+            }
+        });
+    });
+    var config = {
+        childList: true,
+        subtree: true,
+    };
+    observer.observe(bodyList, config);
+}
+function pageChanged() {
+    setTimeout(async () => {
+        const steps = document.querySelectorAll(".mat-step-header");
+        if (steps.length > 0 &&
+            steps[steps.length - 1].attributes["aria-selected"].value === "true") {
+            // if we are on the last step (Itinerary)
+            await (0,_parse_itin__WEBPACK_IMPORTED_MODULE_6__.readItinerary)();
+            (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_5__.syncPassengers)(_parse_itin__WEBPACK_IMPORTED_MODULE_6__.currentItin.passengers);
+            (0,_print_links__WEBPACK_IMPORTED_MODULE_0__.printLinksContainer)();
+        }
+    }, 200);
+}
+function injectCss() {
+    let css = "", head = document.head || document.getElementsByTagName("head")[0], style = document.createElement("style");
+    css +=
+        ".pt-hover-menu, .pt-hover-menu-flex { position:absolute; padding: 8px; z-index: 1; background-color: #FFF; border: 1px solid #808080; display:none; }";
+    css += ".pt-hover-container:hover .pt-hover-menu { display:inline; }";
+    css += ".pt-hover-container:hover .pt-hover-menu-flex { display:flex; }";
+    css += ".pt-textlink a { text-decoration: none; color: black; }";
+    css += `.${_settings_itaSettings__WEBPACK_IMPORTED_MODULE_2__["default"].resultpage.mcDiv}.powertoolslinkinlinecontainer { background-color: #f2f2f2; }`;
+    css +=
+        ".pt-history-item:hover .pt-history-action { visibility: visible !important; }";
+    style.appendChild(document.createTextNode((0,_unsafe_policy__WEBPACK_IMPORTED_MODULE_4__.unsafeHTML)(css)));
+    head.appendChild(style);
+}
+
+
+/***/ }),
+
+/***/ "./src/matrix5/links/index.ts":
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   allCarriers: () => (/* binding */ allCarriers),
+/* harmony export */   anyCarriers: () => (/* binding */ anyCarriers),
+/* harmony export */   register: () => (/* binding */ register),
+/* harmony export */   validatePax: () => (/* binding */ validatePax)
+/* harmony export */ });
+/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
+/* harmony import */ var _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/paxSettings.js");
+/* harmony import */ var _print_links__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/print/links.tsx");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+
+
+
+
+const req = __webpack_require__("./src/matrix5/links sync recursive .[jt]s$");
+req.keys().forEach(req);
+/**
+ * Registers a link
+ */
+function register(type, factory) {
+    (0,_print_links__WEBPACK_IMPORTED_MODULE_2__.registerLink)(type, factory);
+}
+function allCarriers(...args) {
+    return (_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].showAllAirlines ||
+        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.carriers.every((cxr) => args.some((arg) => cxr === arg)));
+}
+function anyCarriers(...args) {
+    return (_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].showAllAirlines ||
+        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.carriers.some((cxr) => args.some((arg) => cxr === arg)));
+}
+function validatePax(config) {
+    var tmpChildren = new Array();
+    // push cur children
+    for (var i = 0; i < _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].cAges.length; i++) {
+        tmpChildren.push(_settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].cAges[i]);
+    }
+    var ret = {
+        adults: _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].adults,
+        children: new Array(),
+        infLap: _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].infantsLap,
+        infSeat: 0,
+    };
+    if (config.sepInfSeat === true) {
+        ret.infSeat = _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].infantsSeat;
+    }
+    else {
+        for (var i = 0; i < _settings_paxSettings__WEBPACK_IMPORTED_MODULE_1__["default"].infantsSeat; i++) {
+            tmpChildren.push(config.childMinAge);
+        }
+    }
+    // process children
+    for (var i = 0; i < tmpChildren.length; i++) {
+        if (tmpChildren[i] < config.childAsAdult) {
+            ret.children.push(tmpChildren[i]);
+        }
+        else {
+            ret.adults++;
+        }
+    }
+    // check Pax-Count
+    if (config.maxPaxcount <
+        ret.adults +
+            (config.countInf && ret.infLap) +
+            ret.infSeat +
+            ret.children.length) {
+        console.log("Too many passengers");
+        return;
+    }
+    if (0 === ret.adults + ret.infSeat + ret.children.length) {
+        console.log("No passengers");
+        return;
+    }
+    return ret;
+}
+
+
+/***/ }),
+
+/***/ "./src/matrix5/links/otas/priceline.ts":
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
+
+// EXTERNAL MODULE: ./node_modules/base64-js/index.js
+var base64_js = __webpack_require__("./node_modules/base64-js/index.js");
+// EXTERNAL MODULE: ./src/matrix5/utils.js
+var utils = __webpack_require__("./src/matrix5/utils.js");
+// EXTERNAL MODULE: ./src/matrix5/links/index.ts
+var links = __webpack_require__("./src/matrix5/links/index.ts");
+// EXTERNAL MODULE: ./src/matrix5/parse/itin.ts
+var itin = __webpack_require__("./src/matrix5/parse/itin.ts");
+// EXTERNAL MODULE: ./node_modules/@protobuf-ts/runtime/build/es2015/message-type.js + 23 modules
+var message_type = __webpack_require__("./node_modules/@protobuf-ts/runtime/build/es2015/message-type.js");
 ;// CONCATENATED MODULE: ./src/generated/priceline/priceKey.ts
 // @generated by protobuf-ts 2.9.1 with parameter long_type_string,optimize_code_size,force_server_none
 // @generated from protobuf file "priceline/priceKey.proto" (syntax proto3)
 // tslint:disable
 
 // @generated message type with reflection information, may provide speed optimized methods
-class ReferrerMessage$Type extends MessageType {
+class ReferrerMessage$Type extends message_type.MessageType {
     constructor() {
         super("ReferrerMessage", [
             { no: 1, name: "referrer", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
@@ -3616,7 +3631,7 @@ class ReferrerMessage$Type extends MessageType {
  */
 const ReferrerMessage = new ReferrerMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class ReferrerMessage_UnknownMessage$Type extends MessageType {
+class ReferrerMessage_UnknownMessage$Type extends message_type.MessageType {
     constructor() {
         super("ReferrerMessage.UnknownMessage", [
             { no: 10, name: "always_seventy_six", kind: "scalar", T: 5 /*ScalarType.INT32*/ }
@@ -3628,7 +3643,7 @@ class ReferrerMessage_UnknownMessage$Type extends MessageType {
  */
 const ReferrerMessage_UnknownMessage = new ReferrerMessage_UnknownMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class SearchMessage$Type extends MessageType {
+class SearchMessage$Type extends message_type.MessageType {
     constructor() {
         super("SearchMessage", [
             { no: 1, name: "unknown_random", kind: "scalar", opt: true, T: 5 /*ScalarType.INT32*/ },
@@ -3644,7 +3659,7 @@ class SearchMessage$Type extends MessageType {
  */
 const SearchMessage = new SearchMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class SearchMessage_ItineraryMessage$Type extends MessageType {
+class SearchMessage_ItineraryMessage$Type extends message_type.MessageType {
     constructor() {
         super("SearchMessage.ItineraryMessage", [
             { no: 1, name: "index", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
@@ -3657,7 +3672,7 @@ class SearchMessage_ItineraryMessage$Type extends MessageType {
  */
 const SearchMessage_ItineraryMessage = new SearchMessage_ItineraryMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class SearchMessage_ItineraryMessage_SegmentMessage$Type extends MessageType {
+class SearchMessage_ItineraryMessage_SegmentMessage$Type extends message_type.MessageType {
     constructor() {
         super("SearchMessage.ItineraryMessage.SegmentMessage", [
             { no: 1, name: "index", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
@@ -3677,7 +3692,7 @@ class SearchMessage_ItineraryMessage_SegmentMessage$Type extends MessageType {
  */
 const SearchMessage_ItineraryMessage_SegmentMessage = new SearchMessage_ItineraryMessage_SegmentMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class SearchMessage_FareMessage$Type extends MessageType {
+class SearchMessage_FareMessage$Type extends message_type.MessageType {
     constructor() {
         super("SearchMessage.FareMessage", [
             { no: 1, name: "fare_type", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
@@ -3691,7 +3706,7 @@ class SearchMessage_FareMessage$Type extends MessageType {
  */
 const SearchMessage_FareMessage = new SearchMessage_FareMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class PriceKeyMessage$Type extends MessageType {
+class PriceKeyMessage$Type extends message_type.MessageType {
     constructor() {
         super("PriceKeyMessage", [
             { no: 1, name: "signature", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
@@ -3706,7 +3721,7 @@ class PriceKeyMessage$Type extends MessageType {
  */
 const PriceKeyMessage = new PriceKeyMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class PriceKeyMessage_PassengerMessage$Type extends MessageType {
+class PriceKeyMessage_PassengerMessage$Type extends message_type.MessageType {
     constructor() {
         super("PriceKeyMessage.PassengerMessage", [
             { no: 1, name: "value", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
@@ -3725,7 +3740,7 @@ const PriceKeyMessage_PassengerMessage = new PriceKeyMessage_PassengerMessage$Ty
 // tslint:disable
 
 // @generated message type with reflection information, may provide speed optimized methods
-class SignatureMessage$Type extends MessageType {
+class SignatureMessage$Type extends message_type.MessageType {
     constructor() {
         super("SignatureMessage", [
             { no: 1, name: "version", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
@@ -3743,7 +3758,7 @@ class SignatureMessage$Type extends MessageType {
  */
 const SignatureMessage = new SignatureMessage$Type();
 // @generated message type with reflection information, may provide speed optimized methods
-class SignatureMessage_UnknownMessage$Type extends MessageType {
+class SignatureMessage_UnknownMessage$Type extends message_type.MessageType {
     constructor() {
         super("SignatureMessage.UnknownMessage", [
             { no: 1, name: "unknown_plus_one", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
@@ -3773,13 +3788,16 @@ function printPriceline() {
         maxPaxcount: 9,
         countInf: true,
         childAsAdult: 18,
-        sepInfSeat: false,
+        sepInfSeat: true,
         childMinAge: 2,
     });
     if (!pax) {
         (0,utils.printNotification)("Error: Failed to validate Passengers in printPriceline");
         return;
     }
+    // This handoff has no verified infant encoding.
+    if (pax.infSeat || pax.infLap)
+        return;
     const unknownRandom = (0,utils.getRandomInt)(200);
     const signture = {
         version: "v1",
@@ -3839,7 +3857,7 @@ function printPriceline() {
                         origin: seg.orig,
                         destination: seg.dest,
                         flightNumber: seg.fnr + "",
-                        carrier: seg.farecarrier,
+                        carrier: seg.carrier,
                         bookingCode: seg.bookingclass,
                         cabin: cabins[(0,appSettings.getCabin)(seg.cabin)],
                     };
@@ -3854,6 +3872,7 @@ function printPriceline() {
     return {
         url,
         title: "Priceline",
+        desc: "Check flight numbers · results may be reordered",
     };
 }
 (0,links.register)("otas", printPriceline);
@@ -3875,8 +3894,8 @@ function printPriceline() {
 /* harmony export */   readItinerary: () => (/* binding */ readItinerary)
 /* harmony export */ });
 /* unused harmony export matrixPassengers */
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var _settings_itaSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/itaSettings.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _settings_itaSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/itaSettings.ts");
 
 
 const doNothing = new Promise(() => { });
@@ -3944,7 +3963,7 @@ function getBookingDetails() {
         (function _wait() {
             setTimeout(async () => {
                 var _a, _b, _c;
-                const copyAsJsonButton = document.querySelector(_settings_itaSettings__WEBPACK_IMPORTED_MODULE_0__["default"].resultpage.copyAsJsonButton);
+                const copyAsJsonButton = document.querySelector(_settings_itaSettings__WEBPACK_IMPORTED_MODULE_1__["default"].resultpage.copyAsJsonButton);
                 if (!copyAsJsonButton) {
                     return _wait();
                 }
@@ -4029,7 +4048,7 @@ function getCurrentSegs() {
     }, []);
 }
 function getTripType(ow, rt, mc) {
-    return { oneway: ow, roundtrip: rt, multicity: mc }[(0,_search__WEBPACK_IMPORTED_MODULE_1__.tripType)(currentItin.itin)];
+    return { oneway: ow, roundtrip: rt, multicity: mc }[(0,_search__WEBPACK_IMPORTED_MODULE_0__.tripType)(currentItin.itin)];
 }
 function isOneway() {
     return getTripType(true, false, false);
@@ -4263,6 +4282,10 @@ const React = {
 /* harmony default export */ const dom_chef = (React);
 
 
+// EXTERNAL MODULE: ./src/matrix5/parse/itin.ts
+var itin = __webpack_require__("./src/matrix5/parse/itin.ts");
+// EXTERNAL MODULE: ./src/matrix5/search.js + 1 modules
+var search = __webpack_require__("./src/matrix5/search.js");
 // EXTERNAL MODULE: ./src/matrix5/settings/userSettings.js
 var userSettings = __webpack_require__("./src/matrix5/settings/userSettings.js");
 // EXTERNAL MODULE: ./src/matrix5/settings/itaSettings.ts
@@ -4272,6 +4295,8 @@ var utils = __webpack_require__("./src/matrix5/utils.js");
 // EXTERNAL MODULE: ./src/unsafe-policy.ts
 var unsafe_policy = __webpack_require__("./src/unsafe-policy.ts");
 ;// CONCATENATED MODULE: ./src/matrix5/print/links.tsx
+
+
 
 
 
@@ -4290,6 +4315,7 @@ function registerLink(type, factory) {
     links[type].push(factory);
 }
 function printLinksContainer() {
+    var _a;
     // do nothing if editor mode is active
     if ((0,utils.findtargets)("editoritem").length > 0) {
         return;
@@ -4304,8 +4330,32 @@ function printLinksContainer() {
     for (let i = elems.length - 1; i >= 1; i--) {
         elems[i].parentElement.removeChild(elems[i]);
     }
-    const groups = Object.keys(links);
-    groups.forEach((group, i) => {
+    // Keep a single reference visible when providers return ranked results.
+    if ((_a = itin.currentItin.itin) === null || _a === void 0 ? void 0 : _a.length) {
+        const reference = (links_React.createElement("li", { class: "powertoolsitem", style: { listStyle: "none", marginLeft: "-20px", marginBottom: "10px" } },
+            links_React.createElement("strong", null, "Match these flights"),
+            itin.currentItin.itin.flatMap((leg) => leg.seg.map((seg) => (links_React.createElement("div", null,
+                (0,search.isoDate)(seg.dep),
+                " \u00B7 ",
+                seg.orig,
+                "\u2013",
+                seg.dest,
+                links_React.createElement("br", null),
+                links_React.createElement("strong", null,
+                    seg.carrier,
+                    seg.fnr),
+                " ",
+                "\u00B7 ",
+                seg.dep.time24,
+                "\u2013",
+                seg.arr.time24,
+                seg.bookingclass && ` (${seg.bookingclass})`,
+                seg.farebase && ` · ${seg.farebase}`)))),
+            links_React.createElement("div", null, "Check airport codes. Results may include nearby airports.")));
+        div.appendChild(reference);
+    }
+    let hasVisibleGroup = false;
+    Object.keys(links).forEach((group) => {
         const groupLinks = links[group]
             .map((factory) => {
             try {
@@ -4319,6 +4369,11 @@ function printLinksContainer() {
             .sort((a, b) => {
             return a.title.localeCompare(b.title);
         });
+        if (!groupLinks.length)
+            return;
+        if (hasVisibleGroup)
+            printSeparator();
+        hasVisibleGroup = true;
         groupLinks.forEach((link) => {
             if (link.img) {
                 printImage(link);
@@ -4327,7 +4382,6 @@ function printLinksContainer() {
                 printUrlInline(link);
             }
         });
-        links[group].length && i != groups.length - 1 && printSeperator();
     });
 }
 // Inline Stuff
@@ -4377,7 +4431,9 @@ function printLink(link) {
         links_React.createElement("label", { style: { fontSize: `${Number(userSettings["default"].linkFontsize)}%` } },
             links_React.createElement("a", { href: link.url, target: "_blank", onClick: (e) => {
                     const anchor = e.currentTarget;
-                    if (userSettings["default"].enableAffiliates !== 0) {
+                    // Fragment-based searches need the hash to reach the site's router.
+                    if (userSettings["default"].enableAffiliates !== 0 &&
+                        !anchor.hash.startsWith("#/results/")) {
                         e.preventDefault();
                         window.open(`https://go.skimresources.com/?id=${!!location.hostname.match(/^old/i)
                             ? "122783X1686784"
@@ -4396,7 +4452,7 @@ function printLink(link) {
                     fontSize: `${Number(userSettings["default"].linkFontsize) - 15}%`,
                 } }, link.desc)))));
 }
-function printSeperator() {
+function printSeparator() {
     const container = getSidebarContainer();
     container && container.appendChild(links_React.createElement("hr", { class: "powertoolsitem" }));
 }
@@ -4780,7 +4836,7 @@ function boolToEnabled(value) {
 const appSettings = {
     isUserscript: !(typeof GM === "undefined" || typeof GM.info === "undefined"),
     itaLanguage: "en",
-    version: "0.57.1",
+    version: "0.57.4",
     retrycount: 1,
     laststatus: "",
     scriptrunning: 1,
@@ -5919,12 +5975,252 @@ function printAaSabre() {
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
 "use strict";
+// ESM COMPAT FLAG
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _print_amadeus__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/print/amadeus.js");
+
+// EXTERNAL MODULE: ./src/matrix5/settings/userSettings.js
+var userSettings = __webpack_require__("./src/matrix5/settings/userSettings.js");
+// EXTERNAL MODULE: ./src/matrix5/utils.js
+var utils = __webpack_require__("./src/matrix5/utils.js");
+// EXTERNAL MODULE: ./src/matrix5/links/index.ts
+var links = __webpack_require__("./src/matrix5/links/index.ts");
+// EXTERNAL MODULE: ./src/matrix5/parse/itin.ts
+var itin = __webpack_require__("./src/matrix5/parse/itin.ts");
+// EXTERNAL MODULE: ./src/matrix5/settings/appSettings.ts
+var appSettings = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+;// CONCATENATED MODULE: ./src/matrix5/print/amadeus.js
+
+
+
+// **** START AMADEUS ****
+function getAmadeusUrl(config) {
+  config = config || {
+    sepcabin: 1,
+    detailed: 0,
+    inctimes: 1,
+    enablesegskip: 1,
+    allowpremium: 1,
+  };
+  config.sepcabin = config.sepcabin === undefined ? 1 : config.sepcabin;
+  config.detailed = config.detailed === undefined ? 0 : config.detailed;
+  config.inctimes = config.inctimes === undefined ? 1 : config.inctimes;
+  config.enablesegskip =
+    config.enablesegskip === undefined ? 1 : config.enablesegskip;
+  config.allowpremium =
+    config.allowpremium === undefined ? 1 : config.allowpremium;
+  var curleg = 0;
+  var lastcabin = 0;
+  var curseg = 0;
+  var lastdest = "";
+  var maxcabin = 0;
+  var url = "";
+  var lastarrtime = "";
+  var cabins = ["E", "N", "B", "F"];
+  cabins[1] = config.allowpremium != 1 ? cabins[0] : cabins[1];
+  //Build multi-city search based on legs
+  for (var i = 0; i < itin.currentItin.itin.length; i++) {
+    curseg = 3; // need to toggle segskip on first leg
+    lastcabin = itin.currentItin.itin[i].seg[0].cabin;
+    // walks each leg
+    for (var j = 0; j < itin.currentItin.itin[i].seg.length; j++) {
+      //walks each segment of leg
+      var k = 0;
+      // lets have a look if we need to skip segments - Flightnumber has to be the same and it must be just a layover
+      while (j + k < itin.currentItin.itin[i].seg.length - 1) {
+        if (
+          itin.currentItin.itin[i].seg[j + k].fnr !=
+            itin.currentItin.itin[i].seg[j + k + 1].fnr ||
+          itin.currentItin.itin[i].seg[j + k].layoverduration >= 1440 ||
+          config.enablesegskip == 0
+        )
+          break;
+        k++;
+      }
+      curseg++;
+      if (
+        curseg > 3 ||
+        (itin.currentItin.itin[i].seg[j].cabin != lastcabin && config.sepcabin == 1)
+      ) {
+        if (lastdest != "") {
+          //close prior flight
+          url += "&E_LOCATION_" + curleg + "=" + lastdest;
+          url += "&E_DATE_" + curleg + "=" + lastarrtime;
+        }
+        curseg = 1;
+        curleg++;
+        url += "&B_LOCATION_" + curleg + "=" + itin.currentItin.itin[i].seg[j].orig;
+        url += "&B_ANY_TIME_" + curleg + "=FALSE";
+        url +=
+          "&B_DATE_" +
+          curleg +
+          "=" +
+          itin.currentItin.itin[i].seg[j].dep.year +
+          ("0" + itin.currentItin.itin[i].seg[j].dep.month).slice(-2) +
+          ("0" + itin.currentItin.itin[i].seg[j].dep.day).slice(-2) +
+          (config.inctimes == 1
+            ? (
+                "0" + itin.currentItin.itin[i].seg[j].dep.time24.replace(":", "")
+              ).slice(-4)
+            : "0000");
+        url +=
+          "&CABIN_" + curleg + "=" + cabins[itin.currentItin.itin[i].seg[j].cabin];
+        url += "&ALLOW_ALTERNATE_AVAILABILITY_" + curleg + "=FALSE";
+        url += "&DATE_RANGE_VALUE_" + curleg + "=0";
+      }
+      lastarrtime =
+        itin.currentItin.itin[i].seg[j + k].arr.year +
+        ("0" + itin.currentItin.itin[i].seg[j + k].arr.month).slice(-2) +
+        ("0" + itin.currentItin.itin[i].seg[j + k].arr.day).slice(-2) +
+        (config.inctimes == 1
+          ? (
+              "0" + itin.currentItin.itin[i].seg[j + k].arr.time24.replace(":", "")
+            ).slice(-4)
+          : "0000");
+      if (config.detailed === 1) {
+        url +=
+          "&B_LOCATION_" +
+          curleg +
+          "_" +
+          curseg +
+          "=" +
+          itin.currentItin.itin[i].seg[j].orig;
+        url +=
+          "&B_LOCATION_CITY_" +
+          curleg +
+          "_" +
+          curseg +
+          "=" +
+          itin.currentItin.itin[i].seg[j].orig;
+        url +=
+          "&B_DATE_" +
+          curleg +
+          "_" +
+          curseg +
+          "=" +
+          itin.currentItin.itin[i].seg[j].dep.year +
+          ("0" + itin.currentItin.itin[i].seg[j].dep.month).slice(-2) +
+          ("0" + itin.currentItin.itin[i].seg[j].dep.day).slice(-2) +
+          (config.inctimes == 1
+            ? (
+                "0" + itin.currentItin.itin[i].seg[j].dep.time24.replace(":", "")
+              ).slice(-4)
+            : "0000");
+        url +=
+          "&E_LOCATION_" +
+          curleg +
+          "_" +
+          curseg +
+          "=" +
+          itin.currentItin.itin[i].seg[j + k].dest;
+        url +=
+          "&E_LOCATION_CITY_" +
+          curleg +
+          "_" +
+          curseg +
+          "=" +
+          itin.currentItin.itin[i].seg[j + k].dest;
+        url += "&E_DATE_" + curleg + "_" + curseg + "=" + lastarrtime;
+      }
+      url +=
+        "&AIRLINE_" +
+        curleg +
+        "_" +
+        curseg +
+        "=" +
+        itin.currentItin.itin[i].seg[j].carrier;
+      url +=
+        "&FLIGHT_NUMBER_" +
+        curleg +
+        "_" +
+        curseg +
+        "=" +
+        itin.currentItin.itin[i].seg[j].fnr;
+      url +=
+        "&RBD_" +
+        curleg +
+        "_" +
+        curseg +
+        "=" +
+        itin.currentItin.itin[i].seg[j].bookingclass;
+      url +=
+        "&FARE_CLASS_" +
+        curleg +
+        "_" +
+        curseg +
+        "=" +
+        itin.currentItin.itin[i].seg[j].farebase;
+      lastdest = itin.currentItin.itin[i].seg[j + k].dest;
+      lastcabin = itin.currentItin.itin[i].seg[j].cabin;
+      if (itin.currentItin.itin[i].seg[j].cabin > maxcabin)
+        maxcabin = itin.currentItin.itin[i].seg[j].cabin;
+      j += k;
+    }
+  }
+  url += "&E_LOCATION_" + curleg + "=" + lastdest; // push final dest
+  url += "&E_DATE_" + curleg + "=" + lastarrtime; // push arr time
+  url +=
+    "&CABIN=" +
+    cabins[appSettings["default"].cabin === "Auto" ? maxcabin : (0,appSettings.getForcedCabin)()] +
+    ""; // push cabin
+  return url;
+}
+
+function getAmadeusPax(pax, config) {
+  config = config || {
+    allowinf: 1,
+    youthage: 0,
+  };
+  config.allowinf = config.allowinf === undefined ? 1 : config.allowinf;
+  config.youthage = config.sepyouth === undefined ? 0 : config.sepyouth;
+  var tmpPax = { c: 0, y: 0 };
+  var curPax = 1;
+  var url = "&IS_PRIMARY_TRAVELLER_1=True";
+  for (let i = 0; i < pax.children.length; i++) {
+    if (pax.children[i] >= config.youthage && config.youthage > 0) {
+      tmpPax.y++;
+    } else if (pax.children[i] >= 12) {
+      pax.adults++;
+    } else {
+      tmpPax.c++;
+    }
+  }
+  for (let i = 0; i < pax.adults; i++) {
+    url += "&TRAVELLER_TYPE_" + curPax + "=ADT";
+    url +=
+      "&HAS_INFANT_" +
+      curPax +
+      "=" +
+      (i < pax.infLap && config.allowinf == 1 ? "True" : "False");
+    url += "&IS_YOUTH_" + curPax + "=False";
+    curPax++;
+  }
+  for (let i = 0; i < tmpPax.y; i++) {
+    url += "&TRAVELLER_TYPE_" + curPax + "=ADT";
+    url += "&HAS_INFANT_" + curPax + "=False";
+    url += "&IS_YOUTH_" + curPax + "=True";
+    curPax++;
+  }
+  for (let i = 0; i < tmpPax.c; i++) {
+    url += "&TRAVELLER_TYPE_" + curPax + "=CHD";
+    url += "&HAS_INFANT_" + curPax + "=False";
+    url += "&IS_YOUTH_" + curPax + "=False";
+    curPax++;
+  }
+  return {
+    url: url,
+    adults: pax.adults,
+    youth: tmpPax.y,
+    children: tmpPax.c,
+    infants: pax.infLap,
+  };
+}
+
+function getAmadeusTriptype() {
+  return (0,itin.getTripType)("O", "R", "M");
+}
+// **** END AMADEUS ****
+
+;// CONCATENATED MODULE: ./src/matrix5/links/airlines/ac.js
 
 
 
@@ -6006,7 +6302,7 @@ const acEditions = [
 ];
 
 function printAC() {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_1__.anyCarriers)("AC")) {
+  if (!(0,links.anyCarriers)("AC")) {
     return;
   }
 
@@ -6016,7 +6312,7 @@ function printAC() {
     acUrl +=
       "&country=" + edition + "&countryOfResidence=" + edition + "&language=en";
     // validate Passengers here: Max Paxcount = 7 (Infs not included) - >11 = Adult - InfSeat = Child
-    var pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
+    var pax = (0,links.validatePax)({
       maxPaxcount: 9,
       countInf: true,
       childAsAdult: 16,
@@ -6024,41 +6320,41 @@ function printAC() {
       childMinAge: 2,
     });
     if (!pax) {
-      (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in printAC");
+      (0,utils.printNotification)("Error: Failed to validate Passengers in printAC");
       return;
     }
     var paxConfig = { allowinf: 0, youthage: 12 }; // AC does not allow booking of infants for int. flights
     var amadeusConfig = { sepcabin: 1, detailed: 1, allowpremium: 1 };
-    var tmpPax = (0,_print_amadeus__WEBPACK_IMPORTED_MODULE_3__.getAmadeusPax)(pax, paxConfig);
+    var tmpPax = getAmadeusPax(pax, paxConfig);
     acUrl += tmpPax.url;
     acUrl += "&numberOfAdults=" + tmpPax.adults;
     acUrl += "&numberOfInfants=" + tmpPax.infants;
     acUrl += "&numberOfYouth=" + tmpPax.youth;
     acUrl += "&numberOfChildren=" + tmpPax.children;
-    acUrl += "&tripType=" + (0,_print_amadeus__WEBPACK_IMPORTED_MODULE_3__.getAmadeusTriptype)();
-    for (var i = 0; i < _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length; i++) {
+    acUrl += "&tripType=" + getAmadeusTriptype();
+    for (var i = 0; i < itin.currentItin.itin.length; i++) {
       acUrl +=
         "&departure" +
         (i + 1) +
         "=" +
-        ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[i].dep.day).slice(-2) +
+        ("0" + itin.currentItin.itin[i].dep.day).slice(-2) +
         "/" +
-        ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[i].dep.month).slice(-2) +
+        ("0" + itin.currentItin.itin[i].dep.month).slice(-2) +
         "/" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[i].dep.year +
+        itin.currentItin.itin[i].dep.year +
         "&org" +
         (i + 1) +
         "=" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[i].orig +
+        itin.currentItin.itin[i].orig +
         "&dest" +
         (i + 1) +
         "=" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[i].dest;
+        itin.currentItin.itin[i].dest;
     }
-    acUrl += (0,_print_amadeus__WEBPACK_IMPORTED_MODULE_3__.getAmadeusUrl)(amadeusConfig);
+    acUrl += getAmadeusUrl(amadeusConfig);
     return acUrl;
   };
-  var acUrl = createUrl(_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].acEdition.toUpperCase());
+  var acUrl = createUrl(userSettings["default"].acEdition.toUpperCase());
   if (!acUrl) {
     return;
   }
@@ -6105,8 +6401,8 @@ function addACPromoControls(url) {
   return details;
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("airlines", printAC);
-(0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__.registerSetting)("Air Canada", "acEdition", acEditions, "us");
+(0,links.register)("airlines", printAC);
+(0,userSettings.registerSetting)("Air Canada", "acEdition", acEditions, "us");
 
 
 /***/ }),
@@ -6222,74 +6518,53 @@ function print() {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/utils.js");
 /* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/search.js");
 
 
 
 
-function printAS() {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_0__.anyCarriers)("AS")) {
-    return;
-  }
+(0,___WEBPACK_IMPORTED_MODULE_0__.register)("airlines", () => {
+  if (!(0,___WEBPACK_IMPORTED_MODULE_0__.anyCarriers)("AS") || _parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.length > 4) return;
+  const pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
+    maxPaxcount: 6,
+    countInf: true,
+    childAsAdult: 18,
+    sepInfSeat: true,
+    childMinAge: 2,
+  });
+  if (!pax || pax.infSeat) return;
 
-  // validate Passengers here: Max Paxcount = 7 (Infs not included) - >11 = Adult - InfSeat = Child
-  var createUrl = function () {
-    var pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
-      maxPaxcount: 6,
-      countInf: true,
-      childAsAdult: 6,
-      sepInfSeat: false,
-      childMinAge: 2,
+  const multi = (0,_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isMulticity)();
+  const [out, back] = _parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin;
+  const params = new URLSearchParams({
+    O: out.orig,
+    D: out.dest,
+    OD: (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(out.dep),
+  });
+  if (multi) {
+    _parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.slice(1).forEach((leg, i) => {
+      const n = i + 2;
+      params.set("O" + n, leg.orig);
+      params.set("D" + n, leg.dest);
+      params.set("OD" + n, (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(leg.dep));
     });
-    if (!pax) {
-      (0,_utils__WEBPACK_IMPORTED_MODULE_2__.printNotification)("Error: Failed to validate Passengers in printAS");
-      return;
-    }
-    var url = "https://www.alaskaair.com/planbook/shoppingstart?";
-    url += "A=" + pax.adults + "&C=" + pax.children.length + "&FT=";
-    url += (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isOneway)() ? "ow" : "rt";
-
-    var k = 0;
-    //Build multi-city search based on legs
-    for (var i = 0; i < _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.length; i++) {
-      // walks each leg
-      for (var j = 0; j < _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg.length; j++) {
-        //walks each segment of leg
-        var itinseg =
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].orig +
-          "|" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dest;
-        itinseg +=
-          "|" +
-          ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.month).slice(-2) +
-          "/" +
-          ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.day).slice(-2);
-        itinseg += "/" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.year;
-        itinseg += "|" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].fnr + "|";
-        itinseg += _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].cabin ? "f" : "c";
-        url += "&F" + ++k + "=" + encodeURIComponent(itinseg);
-      }
-    }
-    url +=
-      "&DEST=" +
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].seg[_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].seg.length - 1].dest;
-    url += "&FARE=" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.price + "&frm=cart&META=GOO_CS";
-    return url;
-  };
-  var url = createUrl();
-  if (!url) {
-    return;
+  } else if (back) {
+    params.set("DD", (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(back.dep));
   }
-
+  params.set("A", String(pax.adults));
+  if (pax.children.length) params.set("C", String(pax.children.length));
+  if (pax.infLap) params.set("L", String(pax.infLap));
+  params.set("RT", String(!!back && !multi));
+  if (multi) params.set("ShoppingMethod", "multicity");
+  params.set("locale", "en-us");
   return {
-    url,
+    url: `https://www.alaskaair.com/search/results?${params}`,
     title: "Alaska",
+    desc: "Search route and dates · select flights and cabin",
   };
-}
-
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("airlines", printAS);
+});
 
 
 /***/ }),
@@ -6769,10 +7044,13 @@ function printDL() {
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/matrix5/utils.js");
 /* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
 /* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
 /* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/search.js");
+
+
 
 
 
@@ -6882,8 +7160,13 @@ const editions = [
 ];
 
 function print() {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_1__.anyCarriers)("EK")) {
-    return;
+  if (!(0,___WEBPACK_IMPORTED_MODULE_1__.anyCarriers)("EK")) return;
+  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.isMulticity)()) {
+    return (0,_search__WEBPACK_IMPORTED_MODULE_4__.multiCityForm)(
+      "Emirates",
+      "https://www.emirates.com/english/book/",
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin,
+    );
   }
 
   const pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
@@ -6894,11 +7177,10 @@ function print() {
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in printEK");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_5__.printNotification)("Error: Failed to validate Passengers in printEK");
     return;
   }
 
-  let desc = "";
   const createUrl = function (edition) {
     let url = `https://www.emirates.com/sessionhandler.aspx?pageurl=/IBE.aspx&pub=${edition}&j=f&section=IBE&j=t&seldcity1=${
       _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].orig
@@ -6915,25 +7197,8 @@ function print() {
     }&showsearch=false&showTeenager=false&showOFW=false&chkFlexibleDates=false&resultby=0&multiCity=`;
     if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.isOneway)()) {
       url += `&seladate1=&TID=OW`;
-    } else if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.isRoundtrip)()) {
-      url += `&seladate1=${formatDate(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[1].dep)}&TID=SB`;
     } else {
-      // open-jaw and multi-city for mobile only (TID=AS)
-      url =
-        `https://mobile.emirates.com${edition}/CAB/IBE/searchResults.xhtml?cugoDisabledCabinClass=true&flexiDate=false&searchType=MC&classTypeRadioMulti=0&bookingType=Revenue&originInterlineFlag=false&destInterlineFlag=false&totalAdults=${pax.adults}&totalTeens=0&totalChildren=${pax.children.length}&totalInfants=${pax.infLap}&` +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin
-          .map(
-            (itin) =>
-              `fromCity=${itin.orig}&toCity=${itin.dest}&classType=${
-                cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_3__.getCabin)(Math.max(...itin.seg.map((seg) => seg.cabin)))]
-              }&departDay=${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(itin.dep.day)}&departMonth=${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(
-                itin.dep.month,
-              )}&departYear=${
-                itin.dep.year
-              }&returnDay=&returnMonth=&returnYear=`,
-          )
-          .join("&");
-      desc = "Mobile (or resize browser)";
+      url += `&seladate1=${formatDate(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[1].dep)}&TID=SB`;
     }
     return url;
   };
@@ -6960,13 +7225,12 @@ function print() {
   return {
     url,
     title: "Emirates",
-    desc,
     extra,
   };
 }
 
 function formatDate(date) {
-  return `${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(date.day)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.monthnumberToName)(date.month)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(
+  return `${(0,_utils__WEBPACK_IMPORTED_MODULE_5__.to2digits)(date.day)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_5__.monthnumberToName)(date.month)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_5__.to2digits)(
     date.year,
   )}`;
 }
@@ -7102,15 +7366,13 @@ function printIB() {
     return;
   }
 
-  // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
-  var cabins = ["Economy", "Economy", "Business", "First"];
-  var createUrl = (edition, currency) =>
-    `https://www.iberia.com/web/partnerLink.do?${(0,_otas_travix__WEBPACK_IMPORTED_MODULE_2__.buildQueryString)(
+  const createUrl = (edition, currency) =>
+    (0,_otas_travix__WEBPACK_IMPORTED_MODULE_2__.buildPartnerUrl)(
+      "https://www.iberia.com/web/partnerLink.do",
       currency,
       edition[1],
       edition[0],
-      cabins,
-    )}`;
+    );
 
   // get edition
   var edition = _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].ibEdition.split("-");
@@ -7266,9 +7528,9 @@ function printKL() {
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
 /* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/parse/itin.ts");
 
 
 
@@ -7299,12 +7561,19 @@ const laEditions = [
 ];
 
 function printLA() {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_2__.anyCarriers)("LA")) {
+  if (!(0,___WEBPACK_IMPORTED_MODULE_3__.anyCarriers)("LA")) {
     return;
   }
 
-  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.isMulticity)()) return;
-  const pax = (0,___WEBPACK_IMPORTED_MODULE_2__.validatePax)({
+  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_4__.isMulticity)()) {
+    const [lang, country] = _settings_userSettings__WEBPACK_IMPORTED_MODULE_0__["default"].laEdition.split("/");
+    return (0,_search__WEBPACK_IMPORTED_MODULE_2__.multiCityForm)(
+      "LATAM",
+      `https://www.latamairlines.com/${country}/${lang}`,
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_4__.currentItin.itin,
+    );
+  }
+  const pax = (0,___WEBPACK_IMPORTED_MODULE_3__.validatePax)({
     maxPaxcount: 9,
     countInf: true,
     childAsAdult: 12,
@@ -7312,13 +7581,13 @@ function printLA() {
     childMinAge: 2,
   });
   if (!pax || pax.infSeat) return;
-  const [out, back] = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin;
-  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_1__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const [out, back] = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_4__.currentItin.itin;
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_1__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_4__.getCurrentSegs)().map((seg) => seg.cabin)));
   const params = new URLSearchParams({
     origin: out.orig,
     destination: out.dest,
-    outbound: (0,_search__WEBPACK_IMPORTED_MODULE_4__.isoDate)(out.dep) + "T15:00:00.000Z",
-    inbound: back ? (0,_search__WEBPACK_IMPORTED_MODULE_4__.isoDate)(back.dep) + "T15:00:00.000Z" : "null",
+    outbound: (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(out.dep) + "T15:00:00.000Z",
+    inbound: back ? (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(back.dep) + "T15:00:00.000Z" : "null",
     adt: String(pax.adults),
     chd: String(pax.children.length),
     inf: String(pax.infLap),
@@ -7361,7 +7630,7 @@ function printLA() {
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_2__.register)("airlines", printLA);
+(0,___WEBPACK_IMPORTED_MODULE_3__.register)("airlines", printLA);
 (0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__.registerSetting)("LATAM", "laEdition", laEditions, "en/us");
 
 
@@ -7373,11 +7642,11 @@ function printLA() {
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _parse_itin__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _print_lhGroupBooking__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/print/lhGroupBooking.js");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _settings_userSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/userSettings.js");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _print_lhGroupBooking__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/print/lhGroupBooking.js");
 
 
 
@@ -7498,11 +7767,11 @@ const lhEditions = [
 ];
 
 function printLH() {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_2__.anyCarriers)("LH", "LX", "OS", "SN")) {
+  if (!(0,___WEBPACK_IMPORTED_MODULE_3__.anyCarriers)("LH", "LX", "OS", "SN")) {
     return;
   }
 
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_2__.validatePax)({
+  var pax = (0,___WEBPACK_IMPORTED_MODULE_3__.validatePax)({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
@@ -7510,17 +7779,17 @@ function printLH() {
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in printLH");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_5__.printNotification)("Error: Failed to validate Passengers in printLH");
     return;
   }
   var createUrl = function (edition) {
     // Old book.lufthansa.com Amadeus host is DNS-dead; use LH Group shop.
-    return (0,_print_lhGroupBooking__WEBPACK_IMPORTED_MODULE_3__.createLhGroupUrl)("shop.lufthansa.com", edition, pax);
+    return (0,_print_lhGroupBooking__WEBPACK_IMPORTED_MODULE_4__.createLhGroupUrl)("shop.lufthansa.com", edition, pax);
   };
   // get edition
-  var edition = _settings_userSettings__WEBPACK_IMPORTED_MODULE_1__["default"].lhEdition.split("-");
+  var edition = _settings_userSettings__WEBPACK_IMPORTED_MODULE_2__["default"].lhEdition.split("-");
   if (edition.length != 2) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error:Invalid Lufthansa-Edition");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_5__.printNotification)("Error:Invalid Lufthansa-Edition");
     return;
   }
   var url = createUrl(edition);
@@ -7546,10 +7815,10 @@ function printLH() {
     const params = new URLSearchParams({
       origin: out.orig,
       destination: out.dest,
-      outboundDate: (0,_search__WEBPACK_IMPORTED_MODULE_5__.isoDate)(out.dep),
+      outboundDate: (0,_search__WEBPACK_IMPORTED_MODULE_1__.isoDate)(out.dep),
       adults: String(pax.adults),
     });
-    if (back) params.set("returnDate", (0,_search__WEBPACK_IMPORTED_MODULE_5__.isoDate)(back.dep));
+    if (back) params.set("returnDate", (0,_search__WEBPACK_IMPORTED_MODULE_1__.isoDate)(back.dep));
     if (!pax.children.length && !pax.infLap) {
       extra += ` <a href="https://www.lufthansa.com/${edition[0].toLowerCase()}/en/flight-search?${params}" target="_blank">Search dates</a>`;
     }
@@ -7562,8 +7831,8 @@ function printLH() {
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_2__.register)("airlines", printLH);
-(0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_1__.registerSetting)("Lufthansa", "lhEdition", lhEditions, "US-gb");
+(0,___WEBPACK_IMPORTED_MODULE_3__.register)("airlines", printLH);
+(0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_2__.registerSetting)("Lufthansa", "lhEdition", lhEditions, "US-gb");
 
 
 /***/ }),
@@ -7748,67 +8017,6 @@ function print() {
 
 (0,___WEBPACK_IMPORTED_MODULE_1__.register)("airlines", print);
 (0,_settings_userSettings__WEBPACK_IMPORTED_MODULE_0__.registerSetting)("Swiss", "lxEdition2", lxEditions, "US-gb");
-
-
-/***/ }),
-
-/***/ "./src/matrix5/links/airlines/oa.js":
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/utils.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _print_amadeus__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/print/amadeus.js");
-
-
-
-
-function printOA() {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_0__.anyCarriers)("OA", "A3")) {
-    return;
-  }
-
-  var url =
-    "https://e-ticket.olympicair.com/A3Responsive/dyn/air/booking/?BOOKING_FLOW=REVENUE&FLEXIBILITY=3&DISPLAY_TYPE=2&FORCE_OVERRIDE=TRUE&PRICING_TYPE=O";
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
-    maxPaxcount: 9,
-    countInf: false,
-    childAsAdult: 12,
-    sepInfSeat: false,
-    childMinAge: 2,
-  });
-  if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_2__.printNotification)("Error: Failed to validate Passengers in printOA");
-    return;
-  }
-  var paxConfig = { allowinf: 1, youthage: 0 };
-  var amadeusConfig = {
-    sepcabin: 0,
-    detailed: 0,
-    allowpremium: 1,
-    inctimes: 1,
-  };
-  var tmpPax = (0,_print_amadeus__WEBPACK_IMPORTED_MODULE_1__.getAmadeusPax)(pax, paxConfig);
-  url += "&TRIP_TYPE=" + (0,_print_amadeus__WEBPACK_IMPORTED_MODULE_1__.getAmadeusTriptype)();
-  url += tmpPax.url;
-  url += (0,_print_amadeus__WEBPACK_IMPORTED_MODULE_1__.getAmadeusUrl)(amadeusConfig);
-  url +=
-    "&SITE=E00KE00K&SKIN=skin_oa&SO_GL=%3CSO_GL%3E%09%3CGLOBAL_LIST%3E%09%09%3CNAME%3ESL_TRAVELLER_TYPE_LIST%3C%2FNAME%3E%09%09%3CLIST_ELEMENT%3E%3CCODE%3EADT%3C%2FCODE%3E%3CLIST_VALUE%3EAdult%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EN%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EADT%3C%2FLIST_VALUE%3E%3C%2FLIST_ELEMENT%3E%09%09%3CLIST_ELEMENT%3E%3CCODE%3EB15%3C%2FCODE%3E%3CLIST_VALUE%3EYoung+adult%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EN%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EB15%3C%2FLIST_VALUE%3E%3C%2FLIST_ELEMENT%3E%09%09%3CLIST_ELEMENT%3E%3CCODE%3EC07%3C%2FCODE%3E%3CLIST_VALUE%3EYouth%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EN%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EC07%3C%2FLIST_VALUE%3E%3C%2FLIST_ELEMENT%3E%09%09%3CLIST_ELEMENT%3E%3CCODE%3EC03%3C%2FCODE%3E%3CLIST_VALUE%3EChild%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EN%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EC03%3C%2FLIST_VALUE%3E%3C%2FLIST_ELEMENT%3E%09%09%3CLIST_ELEMENT%3E%3CCODE%3EINF%3C%2FCODE%3E%3CLIST_VALUE%3EInfant%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EN%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EINF%3C%2FLIST_VALUE%3E%3C%2FLIST_ELEMENT%3E++++++++%3CLIST_ELEMENT%3E%3CCODE%3EUNN%3C%2FCODE%3E%3CLIST_VALUE%3EUMNR%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EN%3C%2FLIST_VALUE%3E%3CLIST_VALUE%3EUNN%3C%2FLIST_VALUE%3E%3C%2FLIST_ELEMENT%3E%09%3C%2FGLOBAL_LIST%3E%3C%2FSO_GL%3E&SO_SITE_ETKT_Q_OFFICE_ID=ATHA308OA&SO_SITE_OFFICE_ID=ATHA308OA&SO_SITE_POINT_OF_SALE=ATH&SO_SITE_POINT_OF_TICKETING=ATH&SO_SITE_PREBOOK_DURATION=I180&SO_SITE_QUEUE_OFFICE_ID=ATHA308OA&SO_SITE_SP_QUEUE_OFFICE_ID=ATHA308OA";
-  url += "&LANGUAGE=GB";
-  // Amadeus WDS 18.x calls .filter() on this before its null-guard, so a null value breaks
-  // angular.bootstrap (endless spinner). "seat" is inert; an empty value parses back to null.
-  url += "&WDS_ENABLED_MIGRATED_STEPS=seat";
-  url +=
-    "&WDS_ADD_BOOK_NOW_BUTTON_EMAF=TRUE&WDS_ADVERTISING_PANEL_CONF_ACTIVATED=true&WDS_AFFILIATE_STATUS=C&WDS_AMOP_DISPLAY_PRIORITY=PAYPAL:SOFORT:KLARNA:EPS:IDEAL:BANCONTACT:ENTERCASH:ALIPAY:CUP&WDS_AMOP_FEE=PAYPAL:0;KLARNA:0;SOFORT:0;ENTERCASH:0;EPS:0;IDEAL:0;BANCONTACT:0;ALIPAY:0;CUP:0;&WDS_AMOP_FEE_APPLY=PER_TRANSACTION&WDS_AMOP_FEE_CALCULATION=PER&WDS_AMOP_LIST_ACTIVATED=PAYPAL;KLARNA;SOFORT;ENTERCASH;EPS;IDEAL;BANCONTACT;ALIPAY;CUP&WDS_AMOP_LIST_DEACTIVATED=&WDS_AMOP_TIME_LIMIT=PAYPAL:48;KLARNA:0;SOFORT:0;ENTERCASH:0;EPS:0;IDEAL:0;BANCONTACT:0;ALIPAY:24;CUP:24;&WDS_ANCILLARY_IN_MILES_ENABLED=TRUE&WDS_ASSISTANCE_REQUEST_ACTIVATED=TRUE&WDS_ATCOM_TIMEOUT=2000&WDS_AVAIL_PRICE_DISPLAY_TYPE=PER_ADT_WITH_TAX_NO_FEE&WDS_BAG_PLACEHOLDER_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_BAG_POLICY_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_BOOKING_LISTENER_URL=https://en.aegeanair.com/BookingListener.axd&WDS_BOUND_INDEX_EXPANDED=1&WDS_BUSINESS_MEAL_FARE_FAMILIES=BUSINESS:BUSINESTES:BUSINESSI&WDS_BUSINESS_MEAL_FREQUENT_FLYER_LEVELS=GOLD:SILVER&WDS_BUSINESS_MEAL_SUPPORTED=true&WDS_BUSINESS_ON_BOARD_DISPLAY_IN_LOGIN_PANEL=TRUE&WDS_BUSINESS_ON_BOARD_ENABLED=TRUE&WDS_BUSINESS_ON_BOARD_PAX_TYPE=ADT&WDS_CABIN_CLASS_DISPLAY=TRUE&WDS_CALENDAR_TO_UPSELL_FLEXIBLE_ACTIVATED=3&WDS_CALLCENTER_EMAIL=res1@aegeanair.com&WDS_CAR_ENABLED=FALSE&WDS_CAR_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_CC_FEE_CARD_TYPE=VI:0;CA:0;MA:0;AX:0;DC:0;TP:;&WDS_CC_FEE_NO_CARD=0&WDS_CC_FEE_ZERO_DISPLAYED=FALSE&WDS_CC_LIST=VI:CA:MA:AX:DC:TP&WDS_CFF_TOUSE=CFF01FEB14&WDS_CHANNEL=B2C&WDS_CLEAR_CONTENT_URL=https://en.aegeanair.com/PlainContent.axd&WDS_DEVICE_NAME=DESKTOP_UNKNOWN&WDS_DEVICE_OS=Windows_10&WDS_DEVICE_VIEWPORT=L&WDS_DISPLAY_EMAIL_IN_BROWSER_URL=https://en.aegeanair.com/ConfirmationEmail.axd&WDS_DISPLAY_FBA_AND_REFUNDABILITY_PER_BOUND_IN_SB=TRUE&WDS_DISPLAY_GREEK_RURAL_ID=FALSE&WDS_DISPLAY_RECEIPT=SHOW&WDS_DISPLAY_REGULATION_CONDITIONS_COUNTRY=FR&WDS_DISPLAY_REGULATION_CONDITIONS_LANG=FR&WDS_DONATION_PANEL_ACTIVATED=FALSE&WDS_DONATION_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_EMAF_BOOK_NOW_URL=https://en.aegeanair.com/PostHandler.axd&WDS_ENABLE_PARKING=FALSE&WDS_ENABLE_TOKEN=true&WDS_ENABLE_TOKEN_FOR_CAR=false&WDS_ENABLE_TOKEN_FOR_HOTEL=false&WDS_EPTS=unknown_call&WDS_EXTERNAL_CSS_URL=https://en.aegeanair.com/css/1A/responsive.css?v=10&WDS_EXTRAS_DEFAULT_PANEL_ORDER=BAGGAGE;MEALS;SPEQ;PETS;FASTTRACK;INSURANCE;PARKING;DONATION&WDS_FARE_COMPARISON_URL=https://en.aegeanair.com/FareFamilyComparison.axd&WDS_FARE_CONDITIONS_URL=https://en.aegeanair.com/ffc.axd&WDS_FASTTRACK_ELIGIBLE_AIRPORTS=LCA;ATH&WDS_FASTTRACK_ENABLED=TRUE&WDS_FASTTRACK_HANDLER_URL=https://en.aegeanair.com/FastTrackHandler.axd&WDS_FREQUENT_FLYER_PROGRAMS_OA_FLIGHTS=A3;AC;UA;MS;TK;NH;LH;SQ&WDS_GDPR_DISPLAY_PROMOS_CONFIRMATION_NO_CONSENT=FALSE&WDS_GDPR_HANDLER_URL=https://en.aegeanair.com/api/v1/members/checkgdpremailstatus&WDS_GO_TO_FINALIZE_URL=https://en.aegeanair.com/FinalizeRedirect.axd&WDS_GO_TO_MY_BOOKING_URL=https://en.aegeanair.com/MyBooking.axd&WDS_GO_TO_SEAT_SELECTION_URL=https://en.aegeanair.com/SeatRedirect.axd&WDS_HANDLE_SOS_AS_RM_FEE=TRUE&WDS_HOTEL_ENABLED=FALSE&WDS_HOTEL_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_HOTEL_POPUP_CONF_ACTIVATED=TRUE&WDS_HOTEL_POPUP_CONF_DELAY=10000&WDS_HOTEL_RECOMMENDATION_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_INSURANCE_ACTIVATED=TRUE&WDS_INSURANCE_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_INSURANCE_PRESELECT=NONE&WDS_LATE_LOGIN_ENABLED=TRUE&WDS_LATE_LOGIN_URL=https://en.aegeanair.com/api/v1/members/loyaltyauth&WDS_MEAL_FORBIDDEN_PAX_TYPE=INF&WDS_MEAL_HANDLER_URL=https://en.aegeanair.com/MealHandler.axd&WDS_MEAL_LIST_PROPOSED=BBML:BLML:CHML:DBML:FPML:GFML:KSML:LCML:LFML:NLML:LSML:MOML:HNML:SFML:VOML:VLML:AVML:VJML:VGML:RVML&WDS_MILES_EARNED_HANDLER_URL=https://en.aegeanair.com/AwardedMiles.axd&WDS_NEW_PROMOTION_TYPE=NONE&WDS_NEW_PROMOTION_WEBSERVICES_ENVIRONMENT=PRODUCTION&WDS_OBFEE_FROM_NEWPOLICY_ACTIVATED=TRUE&WDS_OLYMPIC_TRACKING=true&WDS_ONLY_DIRECT_REQUESTED=FALSE&WDS_PARKING_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_PETS_ENABLED=TRUE&WDS_PHONE_PRESELECT_COUNTRY_CODE=US&WDS_PLUSGRADE_ENABLED=false&WDS_PLUSGRADE_HANDLER_URL=https://en.aegeanair.com/PlusgradeHandler.axd&WDS_PROMO_SLOT_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_PROMOCODE_ROUTE_AUTHORIZED=FALSE&WDS_PROMOTION_RBD_LIST=P&WDS_REBOOKING_HIGHSEASON_DATE=&WDS_RESKIN=TRUE&WDS_SB_HOTEL_TIMEOUT=15000&WDS_SEAT_BANNER_URL=https://en.aegeanair.com/SeatBanner.axd&WDS_SEATMAP_ENABLED=TRUE&WDS_SMS_OPTION=SHOW&WDS_SMS_PROVIDER_EMAIL=aegean_bc@mpassltd.eu&WDS_SMS_SENDER_EMAIL=defineOA@amadeus.com&WDS_SPECIAL_MEAL_LIST=BBML:BLML:CHML:DBML:FPML:GFML:KSML:LCML:LFML:NLML:LSML:MOML:HNML:SFML:VOML:VLML:AVML:VJML:VGML:RVML&WDS_SPECIAL_MEAL_SUPPORTED=TRUE&WDS_SPEQ_ENABLED=TRUE&WDS_TAX_BREAKDOWN_REGULATION_ALLOW_LANG=FR&WDS_TEALEAF_ENABLED=TRUE&WDS_TTT_ENABLED=TRUE&WDS_TTT_PROMO_FARES_REG_EXP=^PR([0-9])+$&WDS_TTT_SELECTION_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_UMNR_ENTRY_OVERRIDE=WDS_HOTEL_ENABLED:FALSE;WDS_CAR_ENABLED:FALSE;WDS_TTT_ENABLED:false;WDS_FASTTRACK_ENABLED:false;WDS_ANCILLARY_IN_MILES:false;WDS_ENABLE_PARKING:false;WDS_ASSISTANCE_REQUEST_ACTIVATED:false;WDS_LATE_LOGIN_ENABLED:false;WDS_BUSINESS_ON_BOARD_ENABLED:false&WDS_URL_FACADE_ERROR=https://www.olympicair.com/en/Travel/Reservations/Tickets&WDS_URL_FACADE_NEWSEARCH=https://www.olympicair.com/en/Travel/Reservations/Tickets&WDS_URL_WAITING_CONTENT=https://en.aegeanair.com/WaitingPage.axd&WDS_USE_A3_SOS_INSURANCE_PANEL=TRUE&WDS_USEFUL_LINKS_PANEL_URL=https://en.aegeanair.com/PromoSlots.axd&WDS_VOUCHER_BANNER_ACTIVATED=TRUE&WDS_VOUCHER_BANNER_URL=https://en.aegeanair.com/PromoSlots.axd";
-
-  return {
-    url,
-    title: "Olympic Air",
-  };
-}
-
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("airlines", printOA);
 
 
 /***/ }),
@@ -8616,30 +8824,18 @@ __webpack_require__.r(__webpack_exports__);
 
 
 (0,___WEBPACK_IMPORTED_MODULE_0__.register)("airlines", () => {
-  if (!(0,___WEBPACK_IMPORTED_MODULE_0__.allCarriers)("WN") || (0,_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isMulticity)()) return;
-  const pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
-    maxPaxcount: 9,
-    countInf: true,
-    childAsAdult: 12,
-    sepInfSeat: true,
-    childMinAge: 2,
-  });
-  if (!pax || pax.children.length || pax.infSeat || pax.infLap) return;
-  const [out, back] = _parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin;
-  const params = new URLSearchParams({
-    originationAirportCode: out.orig,
-    destinationAirportCode: out.dest,
-    departureDate: (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(out.dep),
-    tripType: (0,_search__WEBPACK_IMPORTED_MODULE_2__.tripType)(_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin),
-    adultPassengersCount: String(pax.adults),
-    fareType: "USD",
-    passengerType: "ADULT",
-  });
-  if (back) params.set("returnDate", (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(back.dep));
+  if (!(0,___WEBPACK_IMPORTED_MODULE_0__.allCarriers)("WN")) return;
+  const url = "https://www.southwest.com/air/booking/";
+  if ((0,_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isMulticity)()) {
+    // The form has one departure city and two successive destinations.
+    const legs = _parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin;
+    if (legs.length !== 2 || legs[0].dest !== legs[1].orig) return;
+    return (0,_search__WEBPACK_IMPORTED_MODULE_2__.multiCityForm)("Southwest", url, legs);
+  }
   return {
     title: "Southwest",
-    url: `https://www.southwest.com/air/booking/select.html?${params}`,
-    desc: "Search route and dates",
+    url,
+    desc: (0,_search__WEBPACK_IMPORTED_MODULE_2__.manualEntry)(_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin),
   };
 });
 
@@ -8652,30 +8848,41 @@ __webpack_require__.r(__webpack_exports__);
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _parse_itin__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/links/index.ts");
 
 
 
 
 // These airlines have a booking form but no working public itinerary URL.
-function bookingForm(carrier, title, url) {
-  (0,___WEBPACK_IMPORTED_MODULE_1__.register)("airlines", () => {
-    if (!(0,___WEBPACK_IMPORTED_MODULE_1__.anyCarriers)(carrier)) return;
-    const itinerary = _parse_itin__WEBPACK_IMPORTED_MODULE_0__.currentItin.itin
-      .map((leg) => `${leg.orig}–${leg.dest} ${(0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(leg.dep)}`)
-      .join(", ");
-    return { title, url, desc: "Enter manually: " + itinerary };
+function bookingForm(carriers, title, url) {
+  (0,___WEBPACK_IMPORTED_MODULE_2__.register)("airlines", () => {
+    if (!(0,___WEBPACK_IMPORTED_MODULE_2__.anyCarriers)(...carriers)) return;
+    return { title, url, desc: (0,_search__WEBPACK_IMPORTED_MODULE_1__.manualEntry)(_parse_itin__WEBPACK_IMPORTED_MODULE_0__.currentItin.itin) };
   });
 }
 
 bookingForm(
-  "AZ",
+  ["AZ"],
   "ITA Airways",
   "https://www.ita-airways.com/us/en/book-and-prepare/book-flights",
 );
-bookingForm("CZ", "China Southern", "https://www.csair.com/en/");
-bookingForm("EY", "Etihad", "https://www.etihad.com/en-us/book");
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("airlines", () => {
+  if (!(0,___WEBPACK_IMPORTED_MODULE_2__.anyCarriers)("CZ") || _parse_itin__WEBPACK_IMPORTED_MODULE_0__.currentItin.itin.length > 5) return;
+  return {
+    title: "China Southern",
+    url: (0,_parse_itin__WEBPACK_IMPORTED_MODULE_0__.isMulticity)()
+      ? "https://b2c.csair.com/B2C40/newTrips/static/main/page/search/index.html?fl=M&orderChannel=JPSS-YDXC&lang=en"
+      : "https://www.csair.com/en/",
+    desc: (0,_search__WEBPACK_IMPORTED_MODULE_1__.manualEntry)(_parse_itin__WEBPACK_IMPORTED_MODULE_0__.currentItin.itin),
+  };
+});
+bookingForm(["EY"], "Etihad", "https://www.etihad.com/en-us/book");
+bookingForm(
+  ["OA", "A3"],
+  "Olympic Air",
+  "https://www.olympicair.com/en/travel-information/book-a-flight/",
+);
 
 
 /***/ }),
@@ -8685,10 +8892,12 @@ bookingForm("EY", "Etihad", "https://www.etihad.com/en-us/book");
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+
 
 
 
@@ -8747,9 +8956,15 @@ const editions = [
 const cabins = [0, 0, 1, 2];
 
 function print() {
-  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isMulticity)()) return; // no multi segments
+  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.isMulticity)())
+    return (0,_search__WEBPACK_IMPORTED_MODULE_0__.multiCityForm)(
+      "Jetcost",
+      "https://us.jetcost.com/en",
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin,
+      "Select Multi-city via Kiwi.com",
+    );
 
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
+  var pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
@@ -8757,17 +8972,17 @@ function print() {
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in printOvago");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in printOvago");
     return;
   }
 
   const cabin =
-    cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_2__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getCurrentSegs)().map((seg) => seg.cabin)))];
+    cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_3__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)))];
 
   var createUrl = function (host) {
     return `${host}?adults=${pax.adults}&children=${
       pax.children.length
-    }&infants=${pax.infLap}&cabin_class=${cabin}&${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin
+    }&infants=${pax.infLap}&cabin_class=${cabin}&${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin
       .map(
         (seg, i) =>
           `trips[${i}][date]=${formatDate(seg.dep)}&trips[${i}][from_iata]=${
@@ -8805,10 +9020,10 @@ function print() {
 }
 
 function formatDate(date) {
-  return `${date.year}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(date.month)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(date.day)}`;
+  return `${date.year}-${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(date.month)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(date.day)}`;
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("meta", print);
+(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", print);
 
 
 /***/ }),
@@ -8818,11 +9033,11 @@ function formatDate(date) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
 
 
 
@@ -8876,10 +9091,11 @@ const editions = [
 
 function print(method) {
   // method: 0 = based on leg; 1 = based on segment
-  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)();
-  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length === segs.length) return;
+  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)();
+  if (segs.length > 6) return;
+  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin.length === segs.length) return;
 
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
+  var pax = (0,___WEBPACK_IMPORTED_MODULE_2__.validatePax)({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
@@ -8887,13 +9103,13 @@ function print(method) {
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in kayak");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in kayak");
     return;
   }
 
-  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_1__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)().map((seg) => seg.cabin)));
   const createUrl = (host) =>
-    `https://${host}/flights/${(0,_search__WEBPACK_IMPORTED_MODULE_4__.kayakPath)(segs, pax, cabin)}`;
+    `https://${host}/flights/${(0,_search__WEBPACK_IMPORTED_MODULE_0__.kayakPath)(segs, pax, cabin)}`;
   var url = createUrl("www.kayak.com");
   if (!url) {
     return;
@@ -8922,8 +9138,8 @@ function print(method) {
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(0));
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(1));
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("meta", () => print(0));
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("meta", () => print(1));
 
 
 /***/ }),
@@ -8933,11 +9149,11 @@ function print(method) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
 
 
 
@@ -8988,10 +9204,10 @@ const editions = [
 
 function print(method) {
   // method: 0 = based on leg; 1 = based on segment
-  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)();
-  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length === segs.length) return;
+  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)();
+  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin.length === segs.length) return;
 
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
+  var pax = (0,___WEBPACK_IMPORTED_MODULE_2__.validatePax)({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
@@ -8999,13 +9215,13 @@ function print(method) {
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in momondo");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in momondo");
     return;
   }
 
-  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_1__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)().map((seg) => seg.cabin)));
   const createUrl = (host) =>
-    `https://${host}/flight-search/${(0,_search__WEBPACK_IMPORTED_MODULE_4__.kayakPath)(segs, pax, cabin)}`;
+    `https://${host}/flight-search/${(0,_search__WEBPACK_IMPORTED_MODULE_0__.kayakPath)(segs, pax, cabin)}`;
   var url = createUrl("www.momondo.com");
   var extra =
     ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
@@ -9030,8 +9246,8 @@ function print(method) {
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(0));
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(1));
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("meta", () => print(0));
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("meta", () => print(1));
 
 
 /***/ }),
@@ -9041,11 +9257,11 @@ function print(method) {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
 
 
 
@@ -9102,10 +9318,10 @@ const editions = [
 
 function print(method) {
   // method: 0 = based on leg; 1 = based on segment
-  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)();
-  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length === segs.length) return;
+  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)();
+  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin.length === segs.length) return;
 
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
+  var pax = (0,___WEBPACK_IMPORTED_MODULE_2__.validatePax)({
     maxPaxcount: 8,
     countInf: false,
     childAsAdult: 18,
@@ -9113,13 +9329,13 @@ function print(method) {
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in skyscanner");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in skyscanner");
     return;
   }
 
   if (segs.length > 6 || pax.infSeat || pax.infLap) return;
-  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)));
-  const createUrl = (edition) => (0,_search__WEBPACK_IMPORTED_MODULE_4__.skyscanner)(edition, segs, pax, cabin);
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_1__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const createUrl = (edition) => (0,_search__WEBPACK_IMPORTED_MODULE_0__.skyscanner)(edition, segs, pax, cabin);
   var url = createUrl(editions[0]);
   var extra =
     ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
@@ -9140,161 +9356,8 @@ function print(method) {
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(0));
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(1));
-
-
-/***/ }),
-
-/***/ "./src/matrix5/links/meta/tripadvisor.js":
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
-
-
-
-
-
-const editions = [
-  { name: "Arabic", host: "ar.tripadvisor.com" },
-  { name: "Argentina", host: "www.tripadvisor.com.ar" },
-  { name: "Australia", host: "www.tripadvisor.com.au" },
-  { name: "Austria", host: "www.tripadvisor.at" },
-  { name: "Belgium", host: "fr.tripadvisor.be" },
-  { name: "Belgium", host: "www.tripadvisor.be" },
-  { name: "Brazil", host: "www.tripadvisor.com.br" },
-  { name: "Canada (English)", host: "www.tripadvisor.ca" },
-  { name: "Canada (French)", host: "fr.tripadvisor.ca" },
-  { name: "Chile", host: "www.tripadvisor.cl" },
-  { name: "China", host: "www.tripadvisor.cn" },
-  { name: "Chinese International", host: "cn.tripadvisor.com" },
-  { name: "Colombia", host: "www.tripadvisor.co" },
-  { name: "Czech Republic", host: "www.tripadvisor.cz" },
-  { name: "Denmark", host: "www.tripadvisor.dk" },
-  { name: "Egypt", host: "www.tripadvisor.com.eg" },
-  { name: "Finland", host: "www.tripadvisor.fi" },
-  { name: "France", host: "www.tripadvisor.fr" },
-  { name: "Germany", host: "www.tripadvisor.de" },
-  { name: "Greece", host: "www.tripadvisor.com.gr" },
-  { name: "Hong Kong", host: "en.tripadvisor.com.hk" },
-  { name: "Hong Kong", host: "www.tripadvisor.com.hk" },
-  { name: "Hungary", host: "www.tripadvisor.co.hu" },
-  { name: "India", host: "www.tripadvisor.in" },
-  { name: "Indonesia", host: "www.tripadvisor.co.id" },
-  { name: "Ireland", host: "www.tripadvisor.ie" },
-  { name: "Israel", host: "www.tripadvisor.co.il" },
-  { name: "Italy", host: "www.tripadvisor.it" },
-  { name: "Japan", host: "www.tripadvisor.jp" },
-  { name: "Malaysia", host: "www.tripadvisor.com.my" },
-  { name: "Mexico", host: "www.tripadvisor.com.mx" },
-  { name: "New Zealand", host: "www.tripadvisor.co.nz" },
-  { name: "Norway", host: "no.tripadvisor.com" },
-  { name: "Peru", host: "www.tripadvisor.com.pe" },
-  { name: "Philippines", host: "www.tripadvisor.com.ph" },
-  { name: "Poland", host: "pl.tripadvisor.com" },
-  { name: "Portugal", host: "www.tripadvisor.pt" },
-  { name: "Russia", host: "www.tripadvisor.ru" },
-  { name: "Serbia", host: "www.tripadvisor.rs" },
-  { name: "Singapore", host: "www.tripadvisor.com.sg" },
-  { name: "Slovakia", host: "www.tripadvisor.sk" },
-  { name: "South Africa", host: "www.tripadvisor.co.za" },
-  { name: "South Korea", host: "www.tripadvisor.co.kr" },
-  { name: "Spain", host: "www.tripadvisor.es" },
-  { name: "Sweden", host: "www.tripadvisor.se" },
-  { name: "Switzerland", host: "www.tripadvisor.ch" },
-  { name: "Switzerland", host: "fr.tripadvisor.ch" },
-  { name: "Switzerland", host: "it.tripadvisor.ch" },
-  { name: "Taiwan", host: "www.tripadvisor.com.tw" },
-  { name: "Thailand", host: "th.tripadvisor.com" },
-  { name: "The Netherlands", host: "www.tripadvisor.nl" },
-  { name: "Turkey", host: "www.tripadvisor.com.tr" },
-  { name: "United Kingdom", host: "www.tripadvisor.co.uk" },
-  { name: "United States", host: "www.tripadvisor.com" },
-  { name: "Venezuela", host: "www.tripadvisor.com.ve" },
-  { name: "Vietnam", host: "www.tripadvisor.com.vn" },
-];
-
-const cabins = ["0", "3", "1", "2"];
-
-function print(method) {
-  // method: 0 = based on leg; 1 = based on segment
-  const segs = !method ? _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin : (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)();
-  if (method && _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length === segs.length) return;
-
-  const pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
-    maxPaxcount: 8,
-    countInf: false,
-    childAsAdult: 12,
-    sepInfSeat: false,
-    childMinAge: 2,
-  });
-  if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in printOvago");
-    return;
-  }
-
-  const cabin =
-    cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)))];
-
-  const nonstop = method ? "yes" : "no";
-
-  const createUrl = function (host) {
-    let url = `https://${host}/CheapFlightsSearchResults?&cos=${cabin}&nonstop=${nonstop}`;
-
-    let paxNum = 0;
-
-    const addPax = (age) => (url += `&pax${paxNum++}=${age}`);
-
-    Array.apply(null, { length: pax.adults }).forEach((o) => addPax("a"));
-    Array.apply(null, { length: pax.infLap }).forEach((o) => addPax(0));
-    pax.children.forEach((age) => addPax(age));
-
-    url +=
-      "&" +
-      segs
-        .map(
-          (seg, i) =>
-            `date${i * 2}=${seg.dep.year}${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(seg.dep.month)}${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(
-              seg.dep.day,
-            )}&airport${i * 2}=${seg.orig}&nearby${i * 2}=no&airport${
-              i * 2 + 1
-            }=${seg.dest}&nearby${i * 2 + 1}=no`,
-        )
-        .join("&");
-
-    return url;
-  };
-  const url = createUrl("www.tripadvisor.com");
-  let extra =
-    ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
-  extra += editions
-    .map(function (obj, i) {
-      return (
-        '<a href="' +
-        createUrl(obj.host) +
-        '" target="_blank">' +
-        obj.name +
-        "</a>"
-      );
-    })
-    .join("<br/>");
-  extra += "</span></span>";
-
-  return {
-    url,
-    title: "Tripadvisor",
-    desc: `Based on ${segs.length} segment(s)`,
-    extra,
-  };
-}
-
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(0));
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("meta", () => print(1));
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("meta", () => print(0));
+(0,___WEBPACK_IMPORTED_MODULE_2__.register)("meta", () => print(1));
 
 
 /***/ }),
@@ -9307,7 +9370,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
 /* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
 /* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/search.js");
 
 
 
@@ -9355,94 +9418,33 @@ const editions = [
   { name: "Hrvatski", lang: "hr", pos: "HR" },
 ];
 
-function buildQueryString(cur, pos = "", lang = null) {
-  const cabins = ["ECO", "PEO", "BIZ", "FST"];
+(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => {
   const pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
     maxPaxcount: 9,
     countInf: true,
     childAsAdult: 12,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
-  if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in edestinos");
-    return;
-  }
-
-  let url = `cid=1841944&currency=${cur}&DisplayedPrice=${
-    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.price
-  }&TripType=${(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getTripType)("OneWay", "RoundTrip", "MultiCity")}`;
-  url += "&Adult=" + pax.adults;
-  url += "&Child=" + pax.children.length;
-  url += "&InfantLap=" + pax.infLap;
-
-  let j = 0;
-  _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.forEach((itin, i) => {
-    const slices = [];
-
-    itin.seg.forEach((seg) => {
-      j++;
-      slices.push(j);
-
-      url += `&Cabin${j}=` + cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_2__.getCabin)(seg.cabin)];
-      url += `&Carrier${j}=` + seg.carrier;
-      url += `&Origin${j}=` + seg.orig;
-      url += `&Destination${j}=` + seg.dest;
-      url += `&BookingCode${j}=` + seg.bookingclass;
-      url += `&FlightNumber${j}=` + seg.fnr;
-      url += `&DepartureDate${j}=${seg.dep.year}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(
-        seg.dep.month,
-      )}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(seg.dep.day)}T${seg.dep.time24}:00`;
-      url += `&FareBasis${j}=` + encodeURIComponent(seg.farebase);
-    });
-
-    url += `&Slice${i + 1}=` + slices.join(",");
-  });
-
-  return url;
-}
-
-function print() {
-  const createUrl = (edition) =>
-    `https://www.agoda.com/bookings/details?${buildQueryString(
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur || "USD",
-      edition.pos,
-      edition.lang,
-    )}`;
-
-  // get edition
-  const url = createUrl({ lang: "en", pos: "US" });
-  if (!url) {
-    return;
-  }
-
-  let container = "";
-  if (editions && editions.length > 1) {
-    container +=
-      ' <span class="pt-hover-container">[+]<span class="pt-hover-menu-flex"><div style="margin-right: 1rem;">';
-    container += editions
-      .slice(1)
-      .map(function (obj, i) {
-        return (
-          '<a href="' +
-          createUrl(obj) +
-          '" target="_blank">' +
-          obj.name +
-          "</a>"
-        );
-      })
-      .join("<br/>");
-    container += "</div></span></span>";
-  }
-
+  if (!pax) return;
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_2__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const url = (0,_search__WEBPACK_IMPORTED_MODULE_3__.agodaSearch)(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin, pax, cabin, _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur);
+  if (!url) return;
+  const languages = editions
+    .slice(1)
+    .map(
+      ({ name, lang, pos }) =>
+        `<a href="${url}&language=${lang}-${pos.toLowerCase()}" target="_blank">${name}</a>`,
+    );
   return {
-    url,
     title: "Agoda",
-    extra: container,
+    url,
+    desc: "Search route and dates",
+    extra: ` <span class="pt-hover-container">[+]<span class="pt-hover-menu">${languages.join(
+      "<br/>",
+    )}</span></span>`,
   };
-}
-
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", print);
+});
 
 
 /***/ }),
@@ -9539,10 +9541,12 @@ function printCheapOair() {
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+
 
 
 
@@ -9613,78 +9617,44 @@ const travellink = [
   { name: "Travellink.se", domain: "www.travellink.se" },
 ];
 
-const cabins = ["TOURIST", "PREMIUM_ECONOMY", "BUSINESS", "FIRST"];
-
 function printEdreams(title, editions) {
-  var pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
+  if (_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length > 4) return;
+  const pax = (0,___WEBPACK_IMPORTED_MODULE_1__.validatePax)({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
   if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in printEdreams");
+    (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in printEdreams");
     return;
   }
 
-  const cabin =
-    cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_2__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getCurrentSegs)().map((seg) => seg.cabin)))];
-
-  var createUrl = function (domain) {
-    const deeplink = `/results/type=M;${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin
-      .map(
-        (itin, i) =>
-          `dep${i}=${itin.dep.year}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(itin.dep.month)}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(
-            itin.dep.day,
-          )};from${i}=${itin.orig};to${i}=${itin.dest}`,
-      )
-      .join(";")};class=${cabin};adults=${pax.adults};children=${
-      pax.children.length
-    };infants=${
-      pax.infLap
-    };collectionmethod=false;airlinescodes=false;internalSearch=true`;
-
-    const segKeys = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin
-      .map(
-        (itin, i) =>
-          `segmentKey${i}=0,${itin.seg
-            .map((seg) => seg.carrier + seg.fnr)
-            .join(",")}`,
-      )
-      .join("&");
-
-    return `https://${domain}/travel/?landingPageType=TEST_AB&searchId=${new Date().getTime()}&deeplink=${deeplink}&fareItineraryKey=0,1A&${segKeys}&searchMainProductTypeName=FLIGHT`;
-  };
-
-  var url = createUrl(editions[0].domain);
-  if (!url) return;
-
-  var extra =
-    ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
-  extra += editions
-    .map(function (obj, i) {
-      return (
-        '<a href="' +
-        createUrl(obj.domain) +
-        '" target="_blank">' +
-        obj.name +
-        "</a>"
-      );
-    })
-    .join("<br/>");
-  extra += "</span></span>";
+  if (pax.infSeat) return;
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_3__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const path = (0,_search__WEBPACK_IMPORTED_MODULE_0__.edreamsSearch)(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin, pax, cabin);
+  const createUrl = (domain) => `https://${domain}${path}`;
+  const alternatives = editions
+    .slice(1)
+    .map(
+      ({ domain, name }) =>
+        `<a href="${createUrl(domain)}" target="_blank">${name}</a>`,
+    );
 
   return {
-    url,
+    url: createUrl(editions[0].domain),
     title,
-    extra,
+    desc: "Search results · select the flights shown above",
+    extra: ` <span class="pt-hover-container">[+]<span class="pt-hover-menu">${alternatives.join(
+      "<br/>",
+    )}</span></span>`,
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => printEdreams("eDreams", eDreams));
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => printEdreams("Opodo", opodo));
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => printEdreams("Travellink", travellink));
+(0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printEdreams("eDreams", eDreams));
+(0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printEdreams("Opodo", opodo));
+(0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printEdreams("Travellink", travellink));
 
 
 /***/ }),
@@ -9697,9 +9667,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   createUrl: () => (/* binding */ createUrl)
 /* harmony export */ });
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/utils.js");
-/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _settings_paxSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/paxSettings.js");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+
 
 
 
@@ -9757,32 +9729,37 @@ const editions = [
 const convertDate = (date, withYear, titleMonth) =>
   ("0" + date.day).slice(-2) +
   (titleMonth
-    ? (0,_utils__WEBPACK_IMPORTED_MODULE_2__.toTitleCase)((0,_utils__WEBPACK_IMPORTED_MODULE_2__.monthnumberToName)(date.month))
-    : (0,_utils__WEBPACK_IMPORTED_MODULE_2__.monthnumberToName)(date.month)) +
+    ? (0,_utils__WEBPACK_IMPORTED_MODULE_3__.toTitleCase)((0,_utils__WEBPACK_IMPORTED_MODULE_3__.monthnumberToName)(date.month))
+    : (0,_utils__WEBPACK_IMPORTED_MODULE_3__.monthnumberToName)(date.month)) +
   (withYear ? date.year.toString().slice(-2) : "");
 
 const createUrl = (host) => {
   let ggUrl = "https://" + host + "/air/";
-  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isOneway)()) {
-    ggUrl += `${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].orig}${
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].dest
-    }${convertDate(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].dep, false)}`;
-  } else if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isRoundtrip)()) {
-    ggUrl += `${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].orig}${
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].dest
-    }${convertDate(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[0].dep, false)}${convertDate(
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[1].dep,
+  if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.isOneway)()) {
+    ggUrl += `${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].orig}${
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].dest
+    }${convertDate(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].dep, false)}`;
+  } else if ((0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.isRoundtrip)()) {
+    ggUrl += `${_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].orig}${
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].dest
+    }${convertDate(_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[0].dep, false)}${convertDate(
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin[1].dep,
       false,
     )}`;
   } else {
-    ggUrl += _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin
+    ggUrl += _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin
       .map((itin) => `${itin.orig}${itin.dest}${convertDate(itin.dep, false)}`)
       .join(",");
   }
-  ggUrl += "/" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.numPax;
+  const total =
+    _settings_paxSettings__WEBPACK_IMPORTED_MODULE_0__["default"].adults +
+    _settings_paxSettings__WEBPACK_IMPORTED_MODULE_0__["default"].cAges.length +
+    _settings_paxSettings__WEBPACK_IMPORTED_MODULE_0__["default"].infantsSeat +
+    _settings_paxSettings__WEBPACK_IMPORTED_MODULE_0__["default"].infantsLap;
+  ggUrl += "/" + total;
   ggUrl +=
     "?selectionKey=" +
-    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin
+    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin
       .map((itin) =>
         itin.seg
           .map(
@@ -9821,11 +9798,12 @@ function printEtraveli() {
   return {
     url: ggUrl,
     title: editions[0].name,
+    desc: "Search by passenger total · check ages and passenger types",
     extra,
   };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", printEtraveli);
+(0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", printEtraveli);
 
 
 /***/ }),
@@ -9838,8 +9816,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
 /* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
 /* harmony import */ var ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/search.js");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/parse/itin.ts");
 
 
 
@@ -9881,10 +9859,6 @@ const expedia = [
   { name: "expedia.se", host: "www.expedia.se" },
 ];
 
-const cheaptickets = [
-  { name: "cheaptickets.com", host: "www.cheaptickets.com" },
-];
-
 const hotwire = [{ name: "hotwire.com", host: "vacation.hotwire.com" }];
 
 const orbitz = [{ name: "orbitz.com", host: "www.orbitz.com" }];
@@ -9910,14 +9884,14 @@ function flightDetails(host, adults, cabin) {
     adults: String(adults),
     cabinClass: cabins[cabin],
   });
-  _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.forEach((leg, i) => {
+  _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin.forEach((leg, i) => {
     const prefix = `legs[${i}]`;
     params.set(prefix + ".departureAirport", leg.orig);
     params.set(prefix + ".arrivalAirport", leg.dest);
-    params.set(prefix + ".departureDate", (0,_search__WEBPACK_IMPORTED_MODULE_3__.isoDate)(leg.dep));
+    params.set(prefix + ".departureDate", (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(leg.dep));
     leg.seg.forEach((seg, j) => {
       const fields = [
-        (0,_search__WEBPACK_IMPORTED_MODULE_3__.isoDate)(seg.dep),
+        (0,_search__WEBPACK_IMPORTED_MODULE_2__.isoDate)(seg.dep),
         cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(seg.cabin)],
         seg.orig,
         seg.dest,
@@ -9942,9 +9916,9 @@ function printExpedia(title, editions) {
     (0,_utils__WEBPACK_IMPORTED_MODULE_4__.printNotification)("Error: Failed to validate Passengers in printExpedia");
     return;
   }
-  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.getCurrentSegs)().map((seg) => seg.cabin)));
   const ExpediaCreateUrl = (host) =>
-    (0,_search__WEBPACK_IMPORTED_MODULE_3__.expediaSearch)(host, _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin, pax, cabin);
+    (0,_search__WEBPACK_IMPORTED_MODULE_2__.expediaSearch)(host, _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_3__.currentItin.itin, pax, cabin);
   let container = "";
   if (editions && editions.length > 1) {
     container +=
@@ -9977,7 +9951,6 @@ function printExpedia(title, editions) {
 }
 
 (0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printExpedia("Expedia", expedia));
-(0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printExpedia("CheapTickets", cheaptickets));
 (0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printExpedia("Hotwire", hotwire));
 (0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printExpedia("Orbitz", orbitz));
 (0,___WEBPACK_IMPORTED_MODULE_1__.register)("otas", () => printExpedia("Travelocity", travelocity));
@@ -9999,18 +9972,12 @@ __webpack_require__.r(__webpack_exports__);
 
 
 function print() {
-  // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
-  var cabins = ["Economy", "Economy", "Business", "First"];
-  var createUrl = (edition) =>
-    `https://www.flighthub.com/checkout/gdeeplink?${(0,_travix__WEBPACK_IMPORTED_MODULE_2__.buildQueryString)(
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur || "USD",
-      edition.country,
-      edition.lang,
-      cabins,
-    )}`;
-
-  // get edition
-  const url = createUrl({ lang: "en", country: "US" });
+  const url = (0,_travix__WEBPACK_IMPORTED_MODULE_2__.buildPartnerUrl)(
+    "https://www.flighthub.com/checkout/gdeeplink",
+    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur || "USD",
+    "US",
+    "en",
+  );
   if (!url) {
     return;
   }
@@ -10048,17 +10015,20 @@ const editions = [
 const cabins = ["Y", "S", "C", "F"];
 
 function print() {
+  if (_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.length > 6) return;
   var pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
   if (!pax) {
     (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in printHop2");
     return;
   }
+  // This handoff has no verified infant encoding.
+  if (pax.infSeat || pax.infLap) return;
 
   const cabin =
     cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_2__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getCurrentSegs)().map((seg) => seg.cabin)))];
@@ -10126,18 +10096,12 @@ __webpack_require__.r(__webpack_exports__);
 
 
 function print() {
-  // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
-  var cabins = ["Economy", "Economy", "Business", "First"];
-  var createUrl = (edition) =>
-    `https://www.justfly.com/checkout/gdeeplink?${(0,_travix__WEBPACK_IMPORTED_MODULE_2__.buildQueryString)(
-      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur || "USD",
-      edition.country,
-      edition.lang,
-      cabins,
-    )}`;
-
-  // get edition
-  const url = createUrl({ lang: "en", country: "US" });
+  const url = (0,_travix__WEBPACK_IMPORTED_MODULE_2__.buildPartnerUrl)(
+    "https://www.justfly.com/checkout/gdeeplink",
+    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur || "USD",
+    "US",
+    "en",
+  );
   if (!url) {
     return;
   }
@@ -10258,7 +10222,7 @@ function searchLink(title, buildUrl) {
   const pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
     maxPaxcount: 9,
     countInf: true,
-    childAsAdult: buildUrl === _search__WEBPACK_IMPORTED_MODULE_3__.tripCom ? 12 : 18,
+    childAsAdult: buildUrl === _search__WEBPACK_IMPORTED_MODULE_3__.bookingCom ? 18 : 12,
     sepInfSeat: true,
     childMinAge: 2,
   });
@@ -10269,11 +10233,22 @@ function searchLink(title, buildUrl) {
     return {
       title,
       url,
-      desc: "Search route and dates · check flights and passengers",
+      desc:
+        buildUrl === _search__WEBPACK_IMPORTED_MODULE_3__.googleFlights
+          ? "If airports are blank, enter them using the flight list above"
+          : "Search route and dates · check flights and passengers",
     };
 }
 
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => searchLink("Trip.com", _search__WEBPACK_IMPORTED_MODULE_3__.tripCom));
+(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => {
+  if (!(0,_parse_itin__WEBPACK_IMPORTED_MODULE_1__.isMulticity)()) return searchLink("Trip.com", _search__WEBPACK_IMPORTED_MODULE_3__.tripCom);
+  if (_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.length <= 6)
+    return (0,_search__WEBPACK_IMPORTED_MODULE_3__.multiCityForm)(
+      "Trip.com",
+      "https://www.trip.com/flights/",
+      _parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin,
+    );
+});
 (0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => searchLink("Booking.com Flights", _search__WEBPACK_IMPORTED_MODULE_3__.bookingCom));
 (0,___WEBPACK_IMPORTED_MODULE_0__.register)("meta", () => searchLink("Google Flights", _search__WEBPACK_IMPORTED_MODULE_3__.googleFlights));
 
@@ -10286,258 +10261,187 @@ function searchLink(title, buildUrl) {
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   buildQueryString: () => (/* binding */ buildQueryString)
+/* harmony export */   buildPartnerUrl: () => (/* binding */ buildPartnerUrl)
 /* harmony export */ });
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/utils.js");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/matrix5/utils.js");
 /* harmony import */ var ___WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/links/index.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
+/* harmony import */ var _search__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/search.js");
+/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/matrix5/parse/itin.ts");
+/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
 
 
 
 
 
-const travix = [
+
+const cheapTickets = [
   {
     name: "CheapTickets.nl",
     value: "www.cheaptickets.nl",
-    pos: "NL",
-    cur: "EUR",
   },
   {
     name: "CheapTickets.be",
     value: "www.cheaptickets.be",
-    pos: "BE",
-    cur: "EUR",
   },
   {
     name: "CheapTickets.de",
     value: "www.cheaptickets.de",
-    pos: "DE",
-    cur: "EUR",
   },
   {
     name: "CheapTickets.ch",
     value: "www.cheaptickets.ch",
-    pos: "CH",
-    cur: "CHF",
   },
   {
     name: "CheapTickets.sg",
     value: "www.cheaptickets.sg",
-    pos: "SG",
-    cur: "SGD",
   },
   {
     name: "CheapTickets.co.th",
     value: "www.cheaptickets.co.th",
-    pos: "TH",
-    cur: "THB",
   },
   {
     name: "CheapTickets.hk",
     value: "www.cheaptickets.hk",
-    pos: "HK",
-    cur: "HKD",
   },
+];
+
+const travix = [
   {
     name: "Vliegwinkel.nl",
     value: "www.vliegwinkel.nl",
-    pos: "NL",
-    cur: "EUR",
   },
   {
     name: "Vayama Argentina",
     value: "www.vayama.com/es_ar",
-    pos: "AR",
-    cur: "ARS",
   },
   {
     name: "Vayama Chile",
     value: "www.vayama.com/es_cl",
-    pos: "CL",
-    cur: "CLP",
   },
   {
     name: "Vayama Colombia",
     value: "www.vayama.com/es_co",
-    pos: "CO",
-    cur: "COP",
   },
-  { name: "Vayama Ireland", value: "www.vayama.ie", pos: "IE", cur: "EUR" },
+  { name: "Vayama Ireland", value: "www.vayama.ie" },
   {
     name: "Vayama Mexico",
     value: "www.vayama.com/es_mx",
-    pos: "MX",
-    cur: "MXN",
   },
   {
     name: "Vayama Panama",
     value: "www.vayama.com/es_pa",
-    pos: "PA",
-    cur: "USD",
   },
   {
     name: "Flugladen Austria",
     value: "www.flugladen.at",
-    pos: "AT",
-    cur: "EUR",
   },
   {
     name: "Flugladen Deutschland",
     value: "www.flugladen.de",
-    pos: "DE",
-    cur: "EUR",
   },
 ];
 
 const budgetairs = [
   {
     name: "BudgetAir Australia",
-    value: "www.budgetair.com/en_au",
-    pos: "AU",
-    cur: "AUD",
+    value: "www.budgetair.com.au",
   },
   {
     name: "BudgetAir Belgium",
     value: "www.budgetair.be",
-    pos: "BE",
-    cur: "EUR",
   },
   {
     name: "BudgetAir Canada",
     value: "www.budgetair.com/en_ca",
-    pos: "CA",
-    cur: "CAD",
   },
   {
     name: "BudgetAir Denmark",
     value: "www.budgetair.dk",
-    pos: "DK",
-    cur: "DKK",
   },
   {
     name: "BudgetAir France",
     value: "www.budgetair.fr",
-    pos: "FR",
-    cur: "EUR",
   },
-  { name: "BudgetAir India", value: "www.budgetair.in", pos: "IN", cur: "INR" },
+  { name: "BudgetAir India", value: "www.budgetair.in" },
   {
     name: "BudgetAir Indonesia",
     value: "www.budgetair.com/id_id",
-    pos: "ID",
-    cur: "IDR",
   },
-  { name: "BudgetAir Italy", value: "www.budgetair.it", pos: "IT", cur: "EUR" },
+  { name: "BudgetAir Italy", value: "www.budgetair.it" },
   {
     name: "BudgetAir Japan",
     value: "www.budgetair.com/jp",
-    pos: "JP",
-    cur: "JPY",
   },
   {
     name: "BudgetAir Korea",
     value: "www.budgetair.com/ko_kr",
-    pos: "KR",
-    cur: "KRW",
   },
   {
     name: "BudgetAir Latvia",
     value: "www.budgetair.lv",
-    pos: "LV",
-    cur: "EUR",
   },
   {
     name: "BudgetAir Malaysia",
     value: "www.budgetair.com/en_my",
-    pos: "MY",
-    cur: "MYR",
   },
   {
     name: "BudgetAir Netherlands",
     value: "www.budgetair.nl",
-    pos: "NL",
-    cur: "EUR",
   },
   {
     name: "BudgetAir New Zealand",
     value: "www.budgetair.com/en_nz",
-    pos: "NZ",
-    cur: "NZD",
   },
   {
     name: "BudgetAir Philippines",
     value: "www.budgetair.com/en_ph",
-    pos: "PH",
-    cur: "PHP",
   },
   {
     name: "BudgetAir Poland",
     value: "www.budgetair.com/pl_pl",
-    pos: "PL",
-    cur: "PLN",
   },
   {
     name: "BudgetAir Portugal",
     value: "www.budgetair.pt",
-    pos: "PT",
-    cur: "EUR",
   },
   {
     name: "BudgetAir Saudi Arabia",
     value: "www.budgetair.com/en_sa",
-    pos: "SA",
-    cur: "SAR",
   },
   {
     name: "BudgetAir South Africa",
     value: "www.budgetair.com/en_za",
-    pos: "ZA",
-    cur: "ZAR",
   },
-  { name: "BudgetAir Spain", value: "www.budgetair.es", pos: "ES", cur: "EUR" },
+  { name: "BudgetAir Spain", value: "www.budgetair.es" },
   {
     name: "BudgetAir Sweden",
     value: "www.budgetair.se",
-    pos: "SE",
-    cur: "SEK",
   },
   {
     name: "BudgetAir Arab Emirates",
     value: "www.budgetair.com/en_ae",
-    pos: "AE",
-    cur: "AED",
   },
   {
     name: "BudgetAir Taiwan",
     value: "www.budgetair.com.tw",
-    pos: "TW",
-    cur: "TWD",
   },
   {
     name: "BudgetAir Turkey",
     value: "www.budgetair.com/tr_tr",
-    pos: "TR",
-    cur: "TRY",
   },
   {
     name: "BudgetAir United Kingdom",
     value: "www.budgetair.co.uk",
-    pos: "GB",
-    cur: "GBP",
   },
   {
     name: "BudgetAir Vietnam",
     value: "www.budgetair.com/vn",
-    pos: "VN",
-    cur: "VND",
   },
 ];
 
-const defaultCabins = ["Economy", "PremiumEconomy", "Business", "First"];
-
-function buildQueryString(cur, pos = "", lang = null, cabins = null) {
+// Iberia, Justfly and FlightHub use the same partner booking format.
+function buildPartnerUrl(endpoint, cur, pos, lang) {
+  const cabins = ["Economy", "Economy", "Business", "First"];
   var pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
     maxPaxcount: 9,
     countInf: true,
@@ -10545,19 +10449,13 @@ function buildQueryString(cur, pos = "", lang = null, cabins = null) {
     sepInfSeat: false,
     childMinAge: 2,
   });
-  if (!pax) {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_3__.printNotification)("Error: Failed to validate Passengers in edestinos");
-    return;
-  }
-
-  lang = lang || "en";
-  cabins = cabins || defaultCabins;
+  if (!pax) return;
 
   let url = `PointOfSaleCountry=${pos}&UserCurrency=${cur}&DisplayedPrice=${
-    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.price
+    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.price
   }&DisplayedPriceCurrency=${
-    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.cur || cur
-  }&UserLanguage=${lang}&TripType=${(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getTripType)(
+    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.cur || cur
+  }&UserLanguage=${lang}&TripType=${(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getTripType)(
     "OneWay",
     "RoundTrip",
     "MultiCity",
@@ -10567,61 +10465,79 @@ function buildQueryString(cur, pos = "", lang = null, cabins = null) {
   url += "&InfantLap=" + pax.infLap;
 
   let j = 0;
-  _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.forEach((itin, i) => {
+  _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.forEach((itin, i) => {
     const slices = [];
 
     itin.seg.forEach((seg) => {
       j++;
       slices.push(j);
 
-      url += `&Cabin${j}=` + cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_2__.getCabin)(seg.cabin)];
+      url += `&Cabin${j}=` + cabins[(0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_3__.getCabin)(seg.cabin)];
       url += `&Carrier${j}=` + seg.carrier;
       url += `&Origin${j}=` + seg.orig;
       url += `&Destination${j}=` + seg.dest;
       url += `&BookingCode${j}=` + seg.bookingclass;
       url += `&FlightNumber${j}=` + seg.fnr;
-      url += `&DepartureDate${j}=${seg.dep.year}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(
+      url += `&DepartureDate${j}=${seg.dep.year}-${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(
         seg.dep.month,
-      )}-${(0,_utils__WEBPACK_IMPORTED_MODULE_3__.to2digits)(seg.dep.day)}`;
+      )}-${(0,_utils__WEBPACK_IMPORTED_MODULE_4__.to2digits)(seg.dep.day)}`;
       url += `&FareBasis${j}=` + encodeURIComponent(seg.farebase);
     });
 
     url += `&Slice${i + 1}=` + slices.join(",");
   });
 
-  return url;
+  return endpoint + "?" + url;
 }
 
-function print(displayName, editions, startValue) {
-  var createUrl = (host, cur, pos) =>
-    `https://${host}/checkout/googleflights?${buildQueryString(cur, pos)}`;
-
-  var startEdition = editions.find((e) => e.value === startValue);
-  var url = createUrl(startEdition.value, startEdition.cur, startEdition.pos);
-  var extra =
-    ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
-  extra += editions
-    .map(function (obj, i) {
-      return (
-        '<a href="' +
-        createUrl(obj.value, obj.cur, obj.pos) +
-        '" target="_blank">' +
-        obj.name +
-        "</a>"
-      );
-    })
-    .join("<br/>");
-  extra += "</span></span>";
-
+// The checkout endpoint needs a live offer. Construct the same public search
+// as the Travix booking form, keeping airport-specific searches explicit.
+function print(displayName, editions, host) {
+  if (_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin.length > 3) return;
+  const pax = (0,___WEBPACK_IMPORTED_MODULE_0__.validatePax)({
+    maxPaxcount: 9,
+    countInf: true,
+    childAsAdult: 12,
+    sepInfSeat: true,
+    childMinAge: 2,
+  });
+  if (!pax || pax.infSeat) return;
+  const legs = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.itin;
+  const cabin = (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_3__.getCabin)(Math.min(...(0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.getCurrentSegs)().map((seg) => seg.cabin)));
+  const path = (0,_search__WEBPACK_IMPORTED_MODULE_1__.travixSearch)(legs, pax, cabin, _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.carriers);
+  const createUrl = (value) => `https://${value}${path}`;
+  const alternatives = editions
+    .filter((e) => e.value !== host)
+    .map(
+      ({ value, name }) =>
+        `<a href="${createUrl(value)}" target="_blank">${name}</a>`,
+    );
   return {
-    url,
+    url: createUrl(host),
     title: displayName,
-    extra,
+    desc:
+      _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.carriers.length === 1 && (0,_search__WEBPACK_IMPORTED_MODULE_1__.tripType)(legs) === "roundtrip"
+        ? "Search route and dates · try the “Same airline both ways” filter"
+        : "Search route and dates",
+    extra: alternatives.length
+      ? ` <span class="pt-hover-container">[+]<span class="pt-hover-menu">${alternatives.join(
+          "<br/>",
+        )}</span></span>`
+      : "",
   };
 }
 
 (0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => print("Vayama", travix, "www.vayama.ie"));
-(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () => print("BudgetAir", budgetairs, "www.budgetair.nl"));
+(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () =>
+  print("CheapTickets.nl", cheapTickets, "www.cheaptickets.nl"),
+);
+(0,___WEBPACK_IMPORTED_MODULE_0__.register)("otas", () =>
+  print(
+    "BudgetAir",
+    budgetairs,
+    _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_2__.currentItin.cur === "AUD" ? "www.budgetair.com.au" : "www.budgetair.nl",
+  ),
+);
 
 
 /***/ }),
@@ -10711,7 +10627,6 @@ var map = {
 	"./airlines/la.js": "./src/matrix5/links/airlines/la.js",
 	"./airlines/lh.js": "./src/matrix5/links/airlines/lh.js",
 	"./airlines/lx.js": "./src/matrix5/links/airlines/lx.js",
-	"./airlines/oa.js": "./src/matrix5/links/airlines/oa.js",
 	"./airlines/os.js": "./src/matrix5/links/airlines/os.js",
 	"./airlines/qf.js": "./src/matrix5/links/airlines/qf.js",
 	"./airlines/qr.js": "./src/matrix5/links/airlines/qr.js",
@@ -10725,7 +10640,6 @@ var map = {
 	"./meta/kayak.js": "./src/matrix5/links/meta/kayak.js",
 	"./meta/momondo.js": "./src/matrix5/links/meta/momondo.js",
 	"./meta/skyscanner.js": "./src/matrix5/links/meta/skyscanner.js",
-	"./meta/tripadvisor.js": "./src/matrix5/links/meta/tripadvisor.js",
 	"./otas/agoda.js": "./src/matrix5/links/otas/agoda.js",
 	"./otas/cheapoair.js": "./src/matrix5/links/otas/cheapoair.js",
 	"./otas/edreams.js": "./src/matrix5/links/otas/edreams.js",
@@ -10761,251 +10675,6 @@ webpackContext.keys = function webpackContextKeys() {
 webpackContext.resolve = webpackContextResolve;
 module.exports = webpackContext;
 webpackContext.id = "./src/matrix5/links sync recursive .[jt]s$";
-
-/***/ }),
-
-/***/ "./src/matrix5/print/amadeus.js":
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   getAmadeusPax: () => (/* binding */ getAmadeusPax),
-/* harmony export */   getAmadeusTriptype: () => (/* binding */ getAmadeusTriptype),
-/* harmony export */   getAmadeusUrl: () => (/* binding */ getAmadeusUrl)
-/* harmony export */ });
-/* harmony import */ var _settings_appSettings__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/matrix5/settings/appSettings.ts");
-/* harmony import */ var _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/matrix5/parse/itin.ts");
-
-
-
-// **** START AMADEUS ****
-function getAmadeusUrl(config) {
-  config = config || {
-    sepcabin: 1,
-    detailed: 0,
-    inctimes: 1,
-    enablesegskip: 1,
-    allowpremium: 1,
-  };
-  config.sepcabin = config.sepcabin === undefined ? 1 : config.sepcabin;
-  config.detailed = config.detailed === undefined ? 0 : config.detailed;
-  config.inctimes = config.inctimes === undefined ? 1 : config.inctimes;
-  config.enablesegskip =
-    config.enablesegskip === undefined ? 1 : config.enablesegskip;
-  config.allowpremium =
-    config.allowpremium === undefined ? 1 : config.allowpremium;
-  var curleg = 0;
-  var lastcabin = 0;
-  var curseg = 0;
-  var lastdest = "";
-  var maxcabin = 0;
-  var url = "";
-  var lastarrtime = "";
-  var cabins = ["E", "N", "B", "F"];
-  cabins[1] = config.allowpremium != 1 ? cabins[0] : cabins[1];
-  //Build multi-city search based on legs
-  for (var i = 0; i < _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin.length; i++) {
-    curseg = 3; // need to toggle segskip on first leg
-    lastcabin = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[0].cabin;
-    // walks each leg
-    for (var j = 0; j < _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg.length; j++) {
-      //walks each segment of leg
-      var k = 0;
-      // lets have a look if we need to skip segments - Flightnumber has to be the same and it must be just a layover
-      while (j + k < _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg.length - 1) {
-        if (
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].fnr !=
-            _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k + 1].fnr ||
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].layoverduration >= 1440 ||
-          config.enablesegskip == 0
-        )
-          break;
-        k++;
-      }
-      curseg++;
-      if (
-        curseg > 3 ||
-        (_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].cabin != lastcabin && config.sepcabin == 1)
-      ) {
-        if (lastdest != "") {
-          //close prior flight
-          url += "&E_LOCATION_" + curleg + "=" + lastdest;
-          url += "&E_DATE_" + curleg + "=" + lastarrtime;
-        }
-        curseg = 1;
-        curleg++;
-        url += "&B_LOCATION_" + curleg + "=" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].orig;
-        url += "&B_ANY_TIME_" + curleg + "=FALSE";
-        url +=
-          "&B_DATE_" +
-          curleg +
-          "=" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.year +
-          ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.month).slice(-2) +
-          ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.day).slice(-2) +
-          (config.inctimes == 1
-            ? (
-                "0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.time24.replace(":", "")
-              ).slice(-4)
-            : "0000");
-        url +=
-          "&CABIN_" + curleg + "=" + cabins[_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].cabin];
-        url += "&ALLOW_ALTERNATE_AVAILABILITY_" + curleg + "=FALSE";
-        url += "&DATE_RANGE_VALUE_" + curleg + "=0";
-      }
-      lastarrtime =
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].arr.year +
-        ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].arr.month).slice(-2) +
-        ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].arr.day).slice(-2) +
-        (config.inctimes == 1
-          ? (
-              "0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].arr.time24.replace(":", "")
-            ).slice(-4)
-          : "0000");
-      if (config.detailed === 1) {
-        url +=
-          "&B_LOCATION_" +
-          curleg +
-          "_" +
-          curseg +
-          "=" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].orig;
-        url +=
-          "&B_LOCATION_CITY_" +
-          curleg +
-          "_" +
-          curseg +
-          "=" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].orig;
-        url +=
-          "&B_DATE_" +
-          curleg +
-          "_" +
-          curseg +
-          "=" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.year +
-          ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.month).slice(-2) +
-          ("0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.day).slice(-2) +
-          (config.inctimes == 1
-            ? (
-                "0" + _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].dep.time24.replace(":", "")
-              ).slice(-4)
-            : "0000");
-        url +=
-          "&E_LOCATION_" +
-          curleg +
-          "_" +
-          curseg +
-          "=" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].dest;
-        url +=
-          "&E_LOCATION_CITY_" +
-          curleg +
-          "_" +
-          curseg +
-          "=" +
-          _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].dest;
-        url += "&E_DATE_" + curleg + "_" + curseg + "=" + lastarrtime;
-      }
-      url +=
-        "&AIRLINE_" +
-        curleg +
-        "_" +
-        curseg +
-        "=" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].carrier;
-      url +=
-        "&FLIGHT_NUMBER_" +
-        curleg +
-        "_" +
-        curseg +
-        "=" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].fnr;
-      url +=
-        "&RBD_" +
-        curleg +
-        "_" +
-        curseg +
-        "=" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].bookingclass;
-      url +=
-        "&FARE_CLASS_" +
-        curleg +
-        "_" +
-        curseg +
-        "=" +
-        _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].farebase;
-      lastdest = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j + k].dest;
-      lastcabin = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].cabin;
-      if (_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].cabin > maxcabin)
-        maxcabin = _matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.currentItin.itin[i].seg[j].cabin;
-      j += k;
-    }
-  }
-  url += "&E_LOCATION_" + curleg + "=" + lastdest; // push final dest
-  url += "&E_DATE_" + curleg + "=" + lastarrtime; // push arr time
-  url +=
-    "&CABIN=" +
-    cabins[_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__["default"].cabin === "Auto" ? maxcabin : (0,_settings_appSettings__WEBPACK_IMPORTED_MODULE_0__.getForcedCabin)()] +
-    ""; // push cabin
-  return url;
-}
-
-function getAmadeusPax(pax, config) {
-  config = config || {
-    allowinf: 1,
-    youthage: 0,
-  };
-  config.allowinf = config.allowinf === undefined ? 1 : config.allowinf;
-  config.youthage = config.sepyouth === undefined ? 0 : config.sepyouth;
-  var tmpPax = { c: 0, y: 0 };
-  var curPax = 1;
-  var url = "&IS_PRIMARY_TRAVELLER_1=True";
-  for (let i = 0; i < pax.children.length; i++) {
-    if (pax.children[i] >= config.youthage && config.youthage > 0) {
-      tmpPax.y++;
-    } else if (pax.children[i] >= 12) {
-      pax.adults++;
-    } else {
-      tmpPax.c++;
-    }
-  }
-  for (let i = 0; i < pax.adults; i++) {
-    url += "&TRAVELLER_TYPE_" + curPax + "=ADT";
-    url +=
-      "&HAS_INFANT_" +
-      curPax +
-      "=" +
-      (i < pax.infLap && config.allowinf == 1 ? "True" : "False");
-    url += "&IS_YOUTH_" + curPax + "=False";
-    curPax++;
-  }
-  for (let i = 0; i < tmpPax.y; i++) {
-    url += "&TRAVELLER_TYPE_" + curPax + "=ADT";
-    url += "&HAS_INFANT_" + curPax + "=False";
-    url += "&IS_YOUTH_" + curPax + "=True";
-    curPax++;
-  }
-  for (let i = 0; i < tmpPax.c; i++) {
-    url += "&TRAVELLER_TYPE_" + curPax + "=CHD";
-    url += "&HAS_INFANT_" + curPax + "=False";
-    url += "&IS_YOUTH_" + curPax + "=False";
-    curPax++;
-  }
-  return {
-    url: url,
-    adults: pax.adults,
-    youth: tmpPax.y,
-    children: tmpPax.c,
-    infants: pax.infLap,
-  };
-}
-
-function getAmadeusTriptype() {
-  return (0,_matrix5_parse_itin__WEBPACK_IMPORTED_MODULE_1__.getTripType)("O", "R", "M");
-}
-// **** END AMADEUS ****
-
 
 /***/ }),
 
@@ -11112,16 +10781,99 @@ function createLhGroupUrl(host, edition, pax) {
 /***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
 
 "use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   bookingCom: () => (/* binding */ bookingCom),
-/* harmony export */   expediaSearch: () => (/* binding */ expediaSearch),
-/* harmony export */   googleFlights: () => (/* binding */ googleFlights),
-/* harmony export */   isoDate: () => (/* binding */ isoDate),
-/* harmony export */   kayakPath: () => (/* binding */ kayakPath),
-/* harmony export */   skyscanner: () => (/* binding */ skyscanner),
-/* harmony export */   tripCom: () => (/* binding */ tripCom),
-/* harmony export */   tripType: () => (/* binding */ tripType)
-/* harmony export */ });
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  agodaSearch: () => (/* binding */ agodaSearch),
+  bookingCom: () => (/* binding */ bookingCom),
+  edreamsSearch: () => (/* binding */ edreamsSearch),
+  expediaSearch: () => (/* binding */ expediaSearch),
+  googleFlights: () => (/* binding */ googleFlights),
+  isoDate: () => (/* binding */ isoDate),
+  kayakPath: () => (/* binding */ kayakPath),
+  manualEntry: () => (/* binding */ manualEntry),
+  multiCityForm: () => (/* binding */ multiCityForm),
+  skyscanner: () => (/* binding */ skyscanner),
+  travixSearch: () => (/* binding */ travixSearch),
+  tripCom: () => (/* binding */ tripCom),
+  tripType: () => (/* binding */ tripType)
+});
+
+// EXTERNAL MODULE: ./node_modules/base64-js/index.js
+var base64_js = __webpack_require__("./node_modules/base64-js/index.js");
+// EXTERNAL MODULE: ./node_modules/@protobuf-ts/runtime/build/es2015/message-type.js + 23 modules
+var message_type = __webpack_require__("./node_modules/@protobuf-ts/runtime/build/es2015/message-type.js");
+;// CONCATENATED MODULE: ./src/generated/google/flights.ts
+// @generated by protobuf-ts 2.9.1 with parameter long_type_string,optimize_code_size,force_server_none
+// @generated from protobuf file "google/flights.proto" (syntax proto3)
+// tslint:disable
+
+// @generated message type with reflection information, may provide speed optimized methods
+class FlightSearch$Type extends message_type.MessageType {
+    constructor() {
+        super("FlightSearch", [
+            { no: 1, name: "source", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 2, name: "mode", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 3, name: "legs", kind: "message", repeat: 1 /*RepeatType.PACKED*/, T: () => FlightSearch_Leg },
+            { no: 8, name: "passengers", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 5 /*ScalarType.INT32*/ },
+            { no: 9, name: "cabin", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 14, name: "sort", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 16, name: "price_limit", kind: "message", T: () => FlightSearch_PriceLimit },
+            { no: 19, name: "trip_type", kind: "scalar", T: 5 /*ScalarType.INT32*/ }
+        ]);
+    }
+}
+/**
+ * @generated MessageType for protobuf message FlightSearch
+ */
+const FlightSearch = new FlightSearch$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class FlightSearch_Airport$Type extends message_type.MessageType {
+    constructor() {
+        super("FlightSearch.Airport", [
+            { no: 1, name: "type", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 2, name: "code", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+}
+/**
+ * @generated MessageType for protobuf message FlightSearch.Airport
+ */
+const FlightSearch_Airport = new FlightSearch_Airport$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class FlightSearch_Leg$Type extends message_type.MessageType {
+    constructor() {
+        super("FlightSearch.Leg", [
+            { no: 2, name: "date", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 13, name: "origin", kind: "message", T: () => FlightSearch_Airport },
+            { no: 14, name: "destination", kind: "message", T: () => FlightSearch_Airport }
+        ]);
+    }
+}
+/**
+ * @generated MessageType for protobuf message FlightSearch.Leg
+ */
+const FlightSearch_Leg = new FlightSearch_Leg$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class FlightSearch_PriceLimit$Type extends message_type.MessageType {
+    constructor() {
+        super("FlightSearch.PriceLimit", [
+            { no: 1, name: "amount", kind: "scalar", T: 3 /*ScalarType.INT64*/ }
+        ]);
+    }
+}
+/**
+ * @generated MessageType for protobuf message FlightSearch.PriceLimit
+ */
+const FlightSearch_PriceLimit = new FlightSearch_PriceLimit$Type();
+
+// EXTERNAL MODULE: ./src/matrix5/utils.js
+var utils = __webpack_require__("./src/matrix5/utils.js");
+;// CONCATENATED MODULE: ./src/matrix5/search.js
+
+
+
+
 // Use the local departure date from Matrix. Converting via UTC can change the day.
 const pad = (n) => String(n).padStart(2, "0");
 function isoDate({ year, month, day }) {
@@ -11155,39 +10907,80 @@ function tripCom(legs, pax, cabin, currency) {
 }
 
 function bookingCom(legs, pax, cabin) {
-  if (tripType(legs) === "multicity" || pax.infSeat) return;
-  const [out, back] = legs;
+  if (legs.length > 5 || pax.infSeat) return;
+  const type = tripType(legs);
+  const multi = type === "multicity";
+  // Booking.com pairs each from/to entry with a date at the same index.
+  const route = multi ? legs : [legs[0]];
+  const from = route.map((leg) => leg.orig + ".AIRPORT").join("|");
+  const to = route.map((leg) => leg.dest + ".AIRPORT").join("|");
   const params = new URLSearchParams({
-    type: back ? "ROUNDTRIP" : "ONEWAY",
-    from: out.orig,
-    to: out.dest,
-    depart: isoDate(out.dep),
+    type: { oneway: "ONEWAY", roundtrip: "ROUNDTRIP", multicity: "MULTISTOP" }[
+      type
+    ],
+    from,
+    to,
     adults: String(pax.adults),
     cabinClass: ["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST"][cabin],
   });
-  if (back) params.set("return", isoDate(back.dep));
+  if (multi) {
+    params.set("multiStopDates", legs.map((leg) => isoDate(leg.dep)).join("|"));
+  } else {
+    params.set("depart", isoDate(legs[0].dep));
+    if (legs[1]) params.set("return", isoDate(legs[1].dep));
+  }
   const ages = [...pax.children, ...Array(pax.infLap).fill(0)];
   if (ages.length) params.set("children", ages.join(","));
-  return `https://flights.booking.com/flights/${out.orig}.AIRPORT-${out.dest}.AIRPORT/?${params}`;
+  return `https://flights.booking.com/flights/${encodeURIComponent(
+    from,
+  )}-${encodeURIComponent(to)}/?${params}`;
 }
 
 function googleFlights(legs, pax, cabin, currency) {
-  if (tripType(legs) === "multicity") return;
-  const [out, back] = legs;
-  const travelClass = ["economy", "premium economy", "business", "first"][
-    cabin
-  ];
-  let q = `Flights from ${out.orig} to ${out.dest} on ${isoDate(out.dep)}`;
-  q += back ? ` returning ${isoDate(back.dep)}` : " one way";
-  q += ` for ${pax.adults} adults`;
-  if (pax.children.length) q += `, ${pax.children.length} children`;
-  if (pax.infLap) q += `, ${pax.infLap} infants on lap`;
-  if (pax.infSeat) q += `, ${pax.infSeat} infants in seats`;
+  if (legs.length > 5) return;
+  const search = FlightSearch.toBinary({
+    source: 28,
+    mode: 2,
+    legs: legs.map((leg) => ({
+      date: isoDate(leg.dep),
+      origin: { type: 1, code: leg.orig },
+      destination: { type: 1, code: leg.dest },
+    })),
+    passengers: [
+      ...Array(pax.adults).fill(1),
+      ...Array(pax.children.length).fill(2),
+      ...Array(pax.infSeat).fill(3),
+      ...Array(pax.infLap).fill(4),
+    ],
+    cabin: cabin + 1,
+    sort: 1,
+    priceLimit: { amount: "-1" },
+    tripType: { roundtrip: 1, oneway: 2, multicity: 3 }[tripType(legs)],
+  });
   const params = new URLSearchParams({
-    q: q + " in " + travelClass + " class",
+    tfs: (0,utils.toUrlSafeBase64)((0,base64_js.fromByteArray)(search)),
+    hl: "en",
   });
   if (currency) params.set("curr", currency);
-  return `https://www.google.com/travel/flights?${params}`;
+  return `https://www.google.com/travel/flights/search?${params}`;
+}
+
+function manualEntry(legs) {
+  return (
+    "Enter manually: " +
+    legs.map((leg) => `${leg.orig}–${leg.dest} ${isoDate(leg.dep)}`).join(", ")
+  );
+}
+
+// Use only when the site's form supports this itinerary but its URL cannot
+// carry all legs. Do not offer a partial search or a stale checkout URL.
+function multiCityForm(
+  title,
+  url,
+  legs,
+  instruction = "Select Multi-city",
+) {
+  return { title, url, desc: instruction + " · " + manualEntry(legs) };
 }
 
 function kayakPath(legs, pax, cabin) {
@@ -11242,14 +11035,92 @@ function expediaSearch(host, legs, pax, cabin) {
     options:
       "cabinclass:" + ["economy", "premiumeconomy", "business", "first"][cabin],
   });
+  // These storefronts parse leg dates in local day/month order.
+  const dayFirst = [
+    "www.expedia.com.au",
+    "www.expedia.co.nz",
+    "www.expedia.co.uk",
+  ].includes(host);
   legs.forEach(({ orig, dest, dep }, i) => {
-    const date = `${pad(dep.month)}/${pad(dep.day)}/${dep.year}`;
+    const date = dayFirst
+      ? `${dep.day}/${dep.month}/${dep.year}`
+      : `${pad(dep.month)}/${pad(dep.day)}/${dep.year}`;
     params.set(
       "leg" + (i + 1),
       `from:${orig},to:${dest},departure:${date}TANYT`,
     );
   });
   return `https://${host}/Flights-Search?${params}`;
+}
+
+function agodaSearch(legs, pax, cabin, currency) {
+  if (tripType(legs) === "multicity" || pax.infSeat) return;
+  const [out, back] = legs;
+  const params = new URLSearchParams({
+    departureFrom: out.orig,
+    departureFromType: "1",
+    arrivalTo: out.dest,
+    arrivalToType: "1",
+    departDate: isoDate(out.dep),
+    searchType: back ? "2" : "1",
+    cabinType: ["Economy", "PremiumEconomy", "Business", "First"][cabin],
+    adults: String(pax.adults),
+  });
+  if (back) params.set("returnDate", isoDate(back.dep));
+  if (pax.children.length) params.set("children", String(pax.children.length));
+  if (pax.infLap) params.set("infants", String(pax.infLap));
+  if (currency) params.set("currency", currency);
+  return `https://www.agoda.com/flights/results?${params}`;
+}
+
+function travixSearch(legs, pax, cabin, carriers) {
+  const params = new URLSearchParams({
+    adt: String(pax.adults),
+    chd: String(pax.children.length),
+    cls: ["Y", "W", "B", "F"][cabin],
+    inf: String(pax.infLap),
+  });
+  if (tripType(legs) === "multicity") {
+    legs.forEach((leg, i) => {
+      const n = i + 1;
+      params.set("date" + n, isoDate(leg.dep));
+      params.set("dep" + n, leg.orig);
+      params.set("arr" + n, leg.dest);
+      params.set("dep" + n + "_all", "false");
+      params.set("arr" + n + "_all", "false");
+    });
+  } else {
+    const [out, back] = legs;
+    params.set("out0_dep_all", "false");
+    params.set("out0_arr_all", "false");
+    params.set("out0_dep", out.orig);
+    params.set("out0_arr", out.dest);
+    params.set("out0_date", isoDate(out.dep));
+    if (back) params.set("in0_date", isoDate(back.dep));
+  }
+  if (carriers.length === 1) params.set("airline", carriers[0].toLowerCase());
+  return `/flightresults?${params}`;
+}
+
+function edreamsSearch(legs, pax, cabin) {
+  const cabins = ["TOURIST", "PREMIUM_ECONOMY", "BUSINESS", "FIRST"];
+  const [out, back] = legs;
+  const type = tripType(legs);
+  const route =
+    type === "multicity"
+      ? "type=M;" +
+        legs
+          .map(
+            (leg, i) =>
+              `dep${i}=${isoDate(leg.dep)};from${i}=${leg.orig};to${i}=${
+                leg.dest
+              }`,
+          )
+          .join(";")
+      : `type=${back ? "R" : "O"};from=${out.orig};to=${out.dest};dep=${isoDate(
+          out.dep,
+        )}` + (back ? `;ret=${isoDate(back.dep)}` : "");
+  return `/travel/#/results/${route};class=${cabins[cabin]};adults=${pax.adults};children=${pax.children.length};infants=${pax.infLap};internalSearch=true`;
 }
 
 

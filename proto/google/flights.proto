@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+// Fields used by the public Google Flights search URL's tfs parameter.
+message FlightSearch {
+  message Airport {
+    int32 type = 1;
+    string code = 2;
+  }
+  message Leg {
+    string date = 2;
+    Airport origin = 13;
+    Airport destination = 14;
+  }
+  message PriceLimit {
+    int64 amount = 1;
+  }
+
+  int32 source = 1;
+  int32 mode = 2;
+  repeated Leg legs = 3;
+  // One entry per passenger, in the order adult, child, seated and lap infant.
+  repeated int32 passengers = 8 [packed = false];
+  int32 cabin = 9;
+  int32 sort = 14;
+  PriceLimit price_limit = 16;
+  int32 trip_type = 19;
+}

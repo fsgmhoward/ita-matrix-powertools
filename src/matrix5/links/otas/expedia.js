@@ -39,10 +39,6 @@ const expedia = [
   { name: "expedia.se", host: "www.expedia.se" },
 ];
 
-const cheaptickets = [
-  { name: "cheaptickets.com", host: "www.cheaptickets.com" },
-];
-
 const hotwire = [{ name: "hotwire.com", host: "vacation.hotwire.com" }];
 
 const orbitz = [{ name: "orbitz.com", host: "www.orbitz.com" }];
@@ -135,7 +131,6 @@ function printExpedia(title, editions) {
 }
 
 register("otas", () => printExpedia("Expedia", expedia));
-register("otas", () => printExpedia("CheapTickets", cheaptickets));
 register("otas", () => printExpedia("Hotwire", hotwire));
 register("otas", () => printExpedia("Orbitz", orbitz));
 register("otas", () => printExpedia("Travelocity", travelocity));

@@ -1,7 +1,7 @@
 import { register, validatePax } from "..";
-import { currentItin, getTripType } from "../../../matrix5/parse/itin";
+import { currentItin, getCurrentSegs } from "../../../matrix5/parse/itin";
 import { getCabin } from "../../settings/appSettings";
-import { printNotification, to2digits } from "../../utils";
+import { agodaSearch } from "../../search";
 
 const editions = [
   { name: "English", lang: "en", pos: "US" },
@@ -45,91 +45,30 @@ const editions = [
   { name: "Hrvatski", lang: "hr", pos: "HR" },
 ];
 
-function buildQueryString(cur, pos = "", lang = null) {
-  const cabins = ["ECO", "PEO", "BIZ", "FST"];
+register("otas", () => {
   const pax = validatePax({
     maxPaxcount: 9,
     countInf: true,
     childAsAdult: 12,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
-  if (!pax) {
-    printNotification("Error: Failed to validate Passengers in edestinos");
-    return;
-  }
-
-  let url = `cid=1841944&currency=${cur}&DisplayedPrice=${
-    currentItin.price
-  }&TripType=${getTripType("OneWay", "RoundTrip", "MultiCity")}`;
-  url += "&Adult=" + pax.adults;
-  url += "&Child=" + pax.children.length;
-  url += "&InfantLap=" + pax.infLap;
-
-  let j = 0;
-  currentItin.itin.forEach((itin, i) => {
-    const slices = [];
-
-    itin.seg.forEach((seg) => {
-      j++;
-      slices.push(j);
-
-      url += `&Cabin${j}=` + cabins[getCabin(seg.cabin)];
-      url += `&Carrier${j}=` + seg.carrier;
-      url += `&Origin${j}=` + seg.orig;
-      url += `&Destination${j}=` + seg.dest;
-      url += `&BookingCode${j}=` + seg.bookingclass;
-      url += `&FlightNumber${j}=` + seg.fnr;
-      url += `&DepartureDate${j}=${seg.dep.year}-${to2digits(
-        seg.dep.month,
-      )}-${to2digits(seg.dep.day)}T${seg.dep.time24}:00`;
-      url += `&FareBasis${j}=` + encodeURIComponent(seg.farebase);
-    });
-
-    url += `&Slice${i + 1}=` + slices.join(",");
-  });
-
-  return url;
-}
-
-function print() {
-  const createUrl = (edition) =>
-    `https://www.agoda.com/bookings/details?${buildQueryString(
-      currentItin.cur || "USD",
-      edition.pos,
-      edition.lang,
-    )}`;
-
-  // get edition
-  const url = createUrl({ lang: "en", pos: "US" });
-  if (!url) {
-    return;
-  }
-
-  let container = "";
-  if (editions && editions.length > 1) {
-    container +=
-      ' <span class="pt-hover-container">[+]<span class="pt-hover-menu-flex"><div style="margin-right: 1rem;">';
-    container += editions
-      .slice(1)
-      .map(function (obj, i) {
-        return (
-          '<a href="' +
-          createUrl(obj) +
-          '" target="_blank">' +
-          obj.name +
-          "</a>"
-        );
-      })
-      .join("<br/>");
-    container += "</div></span></span>";
-  }
-
+  if (!pax) return;
+  const cabin = getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)));
+  const url = agodaSearch(currentItin.itin, pax, cabin, currentItin.cur);
+  if (!url) return;
+  const languages = editions
+    .slice(1)
+    .map(
+      ({ name, lang, pos }) =>
+        `<a href="${url}&language=${lang}-${pos.toLowerCase()}" target="_blank">${name}</a>`,
+    );
   return {
-    url,
     title: "Agoda",
-    extra: container,
+    url,
+    desc: "Search route and dates",
+    extra: ` <span class="pt-hover-container">[+]<span class="pt-hover-menu">${languages.join(
+      "<br/>",
+    )}</span></span>`,
   };
-}
-
-register("otas", print);
+});

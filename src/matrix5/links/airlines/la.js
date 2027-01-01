@@ -1,6 +1,6 @@
 import mptUserSettings, { registerSetting } from "../../settings/userSettings";
 import { getCabin } from "../../settings/appSettings";
-import { isoDate } from "../../search";
+import { isoDate, multiCityForm } from "../../search";
 import { validatePax, register, anyCarriers } from "..";
 import {
   currentItin,
@@ -36,7 +36,14 @@ function printLA() {
     return;
   }
 
-  if (isMulticity()) return;
+  if (isMulticity()) {
+    const [lang, country] = mptUserSettings.laEdition.split("/");
+    return multiCityForm(
+      "LATAM",
+      `https://www.latamairlines.com/${country}/${lang}`,
+      currentItin.itin,
+    );
+  }
   const pax = validatePax({
     maxPaxcount: 9,
     countInf: true,

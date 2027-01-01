@@ -1,249 +1,181 @@
-import { printNotification, to2digits } from "../../utils";
+import { to2digits } from "../../utils";
 import { register, validatePax } from "..";
-import { currentItin, getTripType } from "../../../matrix5/parse/itin";
+import { travixSearch, tripType } from "../../search";
+import {
+  currentItin,
+  getCurrentSegs,
+  getTripType,
+} from "../../../matrix5/parse/itin";
 import { getCabin } from "../../settings/appSettings";
 
-const travix = [
+const cheapTickets = [
   {
     name: "CheapTickets.nl",
     value: "www.cheaptickets.nl",
-    pos: "NL",
-    cur: "EUR",
   },
   {
     name: "CheapTickets.be",
     value: "www.cheaptickets.be",
-    pos: "BE",
-    cur: "EUR",
   },
   {
     name: "CheapTickets.de",
     value: "www.cheaptickets.de",
-    pos: "DE",
-    cur: "EUR",
   },
   {
     name: "CheapTickets.ch",
     value: "www.cheaptickets.ch",
-    pos: "CH",
-    cur: "CHF",
   },
   {
     name: "CheapTickets.sg",
     value: "www.cheaptickets.sg",
-    pos: "SG",
-    cur: "SGD",
   },
   {
     name: "CheapTickets.co.th",
     value: "www.cheaptickets.co.th",
-    pos: "TH",
-    cur: "THB",
   },
   {
     name: "CheapTickets.hk",
     value: "www.cheaptickets.hk",
-    pos: "HK",
-    cur: "HKD",
   },
+];
+
+const travix = [
   {
     name: "Vliegwinkel.nl",
     value: "www.vliegwinkel.nl",
-    pos: "NL",
-    cur: "EUR",
   },
   {
     name: "Vayama Argentina",
     value: "www.vayama.com/es_ar",
-    pos: "AR",
-    cur: "ARS",
   },
   {
     name: "Vayama Chile",
     value: "www.vayama.com/es_cl",
-    pos: "CL",
-    cur: "CLP",
   },
   {
     name: "Vayama Colombia",
     value: "www.vayama.com/es_co",
-    pos: "CO",
-    cur: "COP",
   },
-  { name: "Vayama Ireland", value: "www.vayama.ie", pos: "IE", cur: "EUR" },
+  { name: "Vayama Ireland", value: "www.vayama.ie" },
   {
     name: "Vayama Mexico",
     value: "www.vayama.com/es_mx",
-    pos: "MX",
-    cur: "MXN",
   },
   {
     name: "Vayama Panama",
     value: "www.vayama.com/es_pa",
-    pos: "PA",
-    cur: "USD",
   },
   {
     name: "Flugladen Austria",
     value: "www.flugladen.at",
-    pos: "AT",
-    cur: "EUR",
   },
   {
     name: "Flugladen Deutschland",
     value: "www.flugladen.de",
-    pos: "DE",
-    cur: "EUR",
   },
 ];
 
 const budgetairs = [
   {
     name: "BudgetAir Australia",
-    value: "www.budgetair.com/en_au",
-    pos: "AU",
-    cur: "AUD",
+    value: "www.budgetair.com.au",
   },
   {
     name: "BudgetAir Belgium",
     value: "www.budgetair.be",
-    pos: "BE",
-    cur: "EUR",
   },
   {
     name: "BudgetAir Canada",
     value: "www.budgetair.com/en_ca",
-    pos: "CA",
-    cur: "CAD",
   },
   {
     name: "BudgetAir Denmark",
     value: "www.budgetair.dk",
-    pos: "DK",
-    cur: "DKK",
   },
   {
     name: "BudgetAir France",
     value: "www.budgetair.fr",
-    pos: "FR",
-    cur: "EUR",
   },
-  { name: "BudgetAir India", value: "www.budgetair.in", pos: "IN", cur: "INR" },
+  { name: "BudgetAir India", value: "www.budgetair.in" },
   {
     name: "BudgetAir Indonesia",
     value: "www.budgetair.com/id_id",
-    pos: "ID",
-    cur: "IDR",
   },
-  { name: "BudgetAir Italy", value: "www.budgetair.it", pos: "IT", cur: "EUR" },
+  { name: "BudgetAir Italy", value: "www.budgetair.it" },
   {
     name: "BudgetAir Japan",
     value: "www.budgetair.com/jp",
-    pos: "JP",
-    cur: "JPY",
   },
   {
     name: "BudgetAir Korea",
     value: "www.budgetair.com/ko_kr",
-    pos: "KR",
-    cur: "KRW",
   },
   {
     name: "BudgetAir Latvia",
     value: "www.budgetair.lv",
-    pos: "LV",
-    cur: "EUR",
   },
   {
     name: "BudgetAir Malaysia",
     value: "www.budgetair.com/en_my",
-    pos: "MY",
-    cur: "MYR",
   },
   {
     name: "BudgetAir Netherlands",
     value: "www.budgetair.nl",
-    pos: "NL",
-    cur: "EUR",
   },
   {
     name: "BudgetAir New Zealand",
     value: "www.budgetair.com/en_nz",
-    pos: "NZ",
-    cur: "NZD",
   },
   {
     name: "BudgetAir Philippines",
     value: "www.budgetair.com/en_ph",
-    pos: "PH",
-    cur: "PHP",
   },
   {
     name: "BudgetAir Poland",
     value: "www.budgetair.com/pl_pl",
-    pos: "PL",
-    cur: "PLN",
   },
   {
     name: "BudgetAir Portugal",
     value: "www.budgetair.pt",
-    pos: "PT",
-    cur: "EUR",
   },
   {
     name: "BudgetAir Saudi Arabia",
     value: "www.budgetair.com/en_sa",
-    pos: "SA",
-    cur: "SAR",
   },
   {
     name: "BudgetAir South Africa",
     value: "www.budgetair.com/en_za",
-    pos: "ZA",
-    cur: "ZAR",
   },
-  { name: "BudgetAir Spain", value: "www.budgetair.es", pos: "ES", cur: "EUR" },
+  { name: "BudgetAir Spain", value: "www.budgetair.es" },
   {
     name: "BudgetAir Sweden",
     value: "www.budgetair.se",
-    pos: "SE",
-    cur: "SEK",
   },
   {
     name: "BudgetAir Arab Emirates",
     value: "www.budgetair.com/en_ae",
-    pos: "AE",
-    cur: "AED",
   },
   {
     name: "BudgetAir Taiwan",
     value: "www.budgetair.com.tw",
-    pos: "TW",
-    cur: "TWD",
   },
   {
     name: "BudgetAir Turkey",
     value: "www.budgetair.com/tr_tr",
-    pos: "TR",
-    cur: "TRY",
   },
   {
     name: "BudgetAir United Kingdom",
     value: "www.budgetair.co.uk",
-    pos: "GB",
-    cur: "GBP",
   },
   {
     name: "BudgetAir Vietnam",
     value: "www.budgetair.com/vn",
-    pos: "VN",
-    cur: "VND",
   },
 ];
 
-const defaultCabins = ["Economy", "PremiumEconomy", "Business", "First"];
-
-export function buildQueryString(cur, pos = "", lang = null, cabins = null) {
+// Iberia, Justfly and FlightHub use the same partner booking format.
+export function buildPartnerUrl(endpoint, cur, pos, lang) {
+  const cabins = ["Economy", "Economy", "Business", "First"];
   var pax = validatePax({
     maxPaxcount: 9,
     countInf: true,
@@ -251,13 +183,7 @@ export function buildQueryString(cur, pos = "", lang = null, cabins = null) {
     sepInfSeat: false,
     childMinAge: 2,
   });
-  if (!pax) {
-    printNotification("Error: Failed to validate Passengers in edestinos");
-    return;
-  }
-
-  lang = lang || "en";
-  cabins = cabins || defaultCabins;
+  if (!pax) return;
 
   let url = `PointOfSaleCountry=${pos}&UserCurrency=${cur}&DisplayedPrice=${
     currentItin.price
@@ -295,36 +221,54 @@ export function buildQueryString(cur, pos = "", lang = null, cabins = null) {
     url += `&Slice${i + 1}=` + slices.join(",");
   });
 
-  return url;
+  return endpoint + "?" + url;
 }
 
-function print(displayName, editions, startValue) {
-  var createUrl = (host, cur, pos) =>
-    `https://${host}/checkout/googleflights?${buildQueryString(cur, pos)}`;
-
-  var startEdition = editions.find((e) => e.value === startValue);
-  var url = createUrl(startEdition.value, startEdition.cur, startEdition.pos);
-  var extra =
-    ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
-  extra += editions
-    .map(function (obj, i) {
-      return (
-        '<a href="' +
-        createUrl(obj.value, obj.cur, obj.pos) +
-        '" target="_blank">' +
-        obj.name +
-        "</a>"
-      );
-    })
-    .join("<br/>");
-  extra += "</span></span>";
-
+// The checkout endpoint needs a live offer. Construct the same public search
+// as the Travix booking form, keeping airport-specific searches explicit.
+function print(displayName, editions, host) {
+  if (currentItin.itin.length > 3) return;
+  const pax = validatePax({
+    maxPaxcount: 9,
+    countInf: true,
+    childAsAdult: 12,
+    sepInfSeat: true,
+    childMinAge: 2,
+  });
+  if (!pax || pax.infSeat) return;
+  const legs = currentItin.itin;
+  const cabin = getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)));
+  const path = travixSearch(legs, pax, cabin, currentItin.carriers);
+  const createUrl = (value) => `https://${value}${path}`;
+  const alternatives = editions
+    .filter((e) => e.value !== host)
+    .map(
+      ({ value, name }) =>
+        `<a href="${createUrl(value)}" target="_blank">${name}</a>`,
+    );
   return {
-    url,
+    url: createUrl(host),
     title: displayName,
-    extra,
+    desc:
+      currentItin.carriers.length === 1 && tripType(legs) === "roundtrip"
+        ? "Search route and dates · try the “Same airline both ways” filter"
+        : "Search route and dates",
+    extra: alternatives.length
+      ? ` <span class="pt-hover-container">[+]<span class="pt-hover-menu">${alternatives.join(
+          "<br/>",
+        )}</span></span>`
+      : "",
   };
 }
 
 register("otas", () => print("Vayama", travix, "www.vayama.ie"));
-register("otas", () => print("BudgetAir", budgetairs, "www.budgetair.nl"));
+register("otas", () =>
+  print("CheapTickets.nl", cheapTickets, "www.cheaptickets.nl"),
+);
+register("otas", () =>
+  print(
+    "BudgetAir",
+    budgetairs,
+    currentItin.cur === "AUD" ? "www.budgetair.com.au" : "www.budgetair.nl",
+  ),
+);

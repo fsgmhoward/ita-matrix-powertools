@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.57.4] - 2027-01-01
+
+- Restore Google Flights for multi-city searches and add multi-city search links for Alaska and Booking.com Flights.
+- Open China Southern's Multi-trip form directly for up to five legs.
+- Show manual entry instructions for multi-city trips on Trip.com, Emirates, LATAM and Jetcost, and on Southwest for two successive legs.
+- Hide searches beyond known flight limits and flag nearby airports in the sidebar.
+- Apply passenger edits to Gotogate. Skip Priceline and Hop2 for infants and suppress invalid links for oversized parties on Iberia, FlightHub and Justfly.
+- Expand [provider checks](BOOKING-LINKS.md) to cover open jaws, successive flights, connections and longer itineraries.
+
+## [0.57.3] - 2027-01-01
+
+- Hide Alaska and Emirates for multi-city trips and open jaws. Skip separators for empty sidebar groups.
+- Use Alaska’s public search for one-way and return trips, with passenger counts and local dates.
+- Replace broken Southwest and Olympic Air links with clearly labeled manual booking forms.
+- Use Google Flights’ structured search URL and flag the potential need to re-enter airports.
+- Extend [provider checks](BOOKING-LINKS.md) to cover the full sidebar and regional menus.
+
+## [0.57.2] - 2026-12-31
+
+- Open public flight results on Agoda, BudgetAir and Vayama. Use BudgetAir Australia for AUD itineraries.
+- Remove the broken Tripadvisor and CheapTickets.com links. Offer CheapTickets.nl separately.
+- Use local dates for Expedia Australia, New Zealand and the UK. Keep US dates unchanged.
+- Distinguish one-way, return and multi-city searches on eDreams, Opodo and Travellink. Send the marketing carrier with each Priceline flight number.
+- Show the selected flights, times, booking classes and fare codes beside the links. Document [browser checks and limitations](BOOKING-LINKS.md).
+
 ## [0.57.1] - 2026-12-31
 
 - Point userscript installation, updates, icons and support links to this fork.

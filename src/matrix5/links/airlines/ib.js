@@ -1,6 +1,6 @@
 import mptUserSettings, { registerSetting } from "../../settings/userSettings";
 import { register, anyCarriers } from "..";
-import { buildQueryString } from "../otas/travix";
+import { buildPartnerUrl } from "../otas/travix";
 
 const ibEditions = [
   { value: "es-AO", name: "Angola - Español" },
@@ -115,15 +115,13 @@ function printIB() {
     return;
   }
 
-  // 0 = Economy; 1=Premium Economy; 2=Business; 3=First
-  var cabins = ["Economy", "Economy", "Business", "First"];
-  var createUrl = (edition, currency) =>
-    `https://www.iberia.com/web/partnerLink.do?${buildQueryString(
+  const createUrl = (edition, currency) =>
+    buildPartnerUrl(
+      "https://www.iberia.com/web/partnerLink.do",
       currency,
       edition[1],
       edition[0],
-      cabins,
-    )}`;
+    );
 
   // get edition
   var edition = mptUserSettings.ibEdition.split("-");

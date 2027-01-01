@@ -52,6 +52,7 @@ const editions = [
 function print(method) {
   // method: 0 = based on leg; 1 = based on segment
   const segs = !method ? currentItin.itin : getCurrentSegs();
+  if (segs.length > 6) return;
   if (method && currentItin.itin.length === segs.length) return;
 
   var pax = validatePax({

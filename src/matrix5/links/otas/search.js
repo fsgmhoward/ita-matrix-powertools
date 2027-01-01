@@ -1,13 +1,18 @@
 import { register, validatePax } from "..";
-import { currentItin, getCurrentSegs } from "../../parse/itin";
+import { currentItin, getCurrentSegs, isMulticity } from "../../parse/itin";
 import { getCabin } from "../../settings/appSettings";
-import { bookingCom, googleFlights, tripCom } from "../../search";
+import {
+  bookingCom,
+  googleFlights,
+  tripCom,
+  multiCityForm,
+} from "../../search";
 
 function searchLink(title, buildUrl) {
   const pax = validatePax({
     maxPaxcount: 9,
     countInf: true,
-    childAsAdult: buildUrl === tripCom ? 12 : 18,
+    childAsAdult: buildUrl === bookingCom ? 18 : 12,
     sepInfSeat: true,
     childMinAge: 2,
   });
@@ -18,10 +23,21 @@ function searchLink(title, buildUrl) {
     return {
       title,
       url,
-      desc: "Search route and dates · check flights and passengers",
+      desc:
+        buildUrl === googleFlights
+          ? "If airports are blank, enter them using the flight list above"
+          : "Search route and dates · check flights and passengers",
     };
 }
 
-register("otas", () => searchLink("Trip.com", tripCom));
+register("otas", () => {
+  if (!isMulticity()) return searchLink("Trip.com", tripCom);
+  if (currentItin.itin.length <= 6)
+    return multiCityForm(
+      "Trip.com",
+      "https://www.trip.com/flights/",
+      currentItin.itin,
+    );
+});
 register("otas", () => searchLink("Booking.com Flights", bookingCom));
 register("meta", () => searchLink("Google Flights", googleFlights));

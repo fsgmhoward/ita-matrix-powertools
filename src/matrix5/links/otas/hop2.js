@@ -11,17 +11,20 @@ const editions = [
 const cabins = ["Y", "S", "C", "F"];
 
 function print() {
+  if (currentItin.itin.length > 6) return;
   var pax = validatePax({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
   if (!pax) {
     printNotification("Error: Failed to validate Passengers in printHop2");
     return;
   }
+  // This handoff has no verified infant encoding.
+  if (pax.infSeat || pax.infLap) return;
 
   const cabin =
     cabins[getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)))];

@@ -1,4 +1,5 @@
-import { printNotification, to2digits } from "../../utils";
+import { printNotification } from "../../utils";
+import { edreamsSearch } from "../../search";
 import { validatePax, register } from "..";
 import { currentItin, getCurrentSegs } from "../../../matrix5/parse/itin";
 import { getCabin } from "../../settings/appSettings";
@@ -68,14 +69,13 @@ const travellink = [
   { name: "Travellink.se", domain: "www.travellink.se" },
 ];
 
-const cabins = ["TOURIST", "PREMIUM_ECONOMY", "BUSINESS", "FIRST"];
-
 function printEdreams(title, editions) {
-  var pax = validatePax({
+  if (currentItin.itin.length > 4) return;
+  const pax = validatePax({
     maxPaxcount: 9,
     countInf: false,
     childAsAdult: 12,
-    sepInfSeat: false,
+    sepInfSeat: true,
     childMinAge: 2,
   });
   if (!pax) {
@@ -83,57 +83,24 @@ function printEdreams(title, editions) {
     return;
   }
 
-  const cabin =
-    cabins[getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)))];
-
-  var createUrl = function (domain) {
-    const deeplink = `/results/type=M;${currentItin.itin
-      .map(
-        (itin, i) =>
-          `dep${i}=${itin.dep.year}-${to2digits(itin.dep.month)}-${to2digits(
-            itin.dep.day,
-          )};from${i}=${itin.orig};to${i}=${itin.dest}`,
-      )
-      .join(";")};class=${cabin};adults=${pax.adults};children=${
-      pax.children.length
-    };infants=${
-      pax.infLap
-    };collectionmethod=false;airlinescodes=false;internalSearch=true`;
-
-    const segKeys = currentItin.itin
-      .map(
-        (itin, i) =>
-          `segmentKey${i}=0,${itin.seg
-            .map((seg) => seg.carrier + seg.fnr)
-            .join(",")}`,
-      )
-      .join("&");
-
-    return `https://${domain}/travel/?landingPageType=TEST_AB&searchId=${new Date().getTime()}&deeplink=${deeplink}&fareItineraryKey=0,1A&${segKeys}&searchMainProductTypeName=FLIGHT`;
-  };
-
-  var url = createUrl(editions[0].domain);
-  if (!url) return;
-
-  var extra =
-    ' <span class="pt-hover-container">[+]<span class="pt-hover-menu">';
-  extra += editions
-    .map(function (obj, i) {
-      return (
-        '<a href="' +
-        createUrl(obj.domain) +
-        '" target="_blank">' +
-        obj.name +
-        "</a>"
-      );
-    })
-    .join("<br/>");
-  extra += "</span></span>";
+  if (pax.infSeat) return;
+  const cabin = getCabin(Math.min(...getCurrentSegs().map((seg) => seg.cabin)));
+  const path = edreamsSearch(currentItin.itin, pax, cabin);
+  const createUrl = (domain) => `https://${domain}${path}`;
+  const alternatives = editions
+    .slice(1)
+    .map(
+      ({ domain, name }) =>
+        `<a href="${createUrl(domain)}" target="_blank">${name}</a>`,
+    );
 
   return {
-    url,
+    url: createUrl(editions[0].domain),
     title,
-    extra,
+    desc: "Search results · select the flights shown above",
+    extra: ` <span class="pt-hover-container">[+]<span class="pt-hover-menu">${alternatives.join(
+      "<br/>",
+    )}</span></span>`,
   };
 }
 
